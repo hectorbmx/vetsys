@@ -355,6 +355,9 @@
                             @foreach(array_reverse($payment->amount_corrections) as $correction)
                                 <li>
                                     <div class="font-bold">${{ number_format($correction['previous_amount'], 2) }} → ${{ number_format($correction['corrected_amount'], 2) }}</div>
+                                    @if(($correction['previous_method'] ?? null) === 'trial')
+                                        <div>Cobro registrado sobre periodo de prueba</div>
+                                    @endif
                                     <div>{{ $correction['corrected_by_name'] }} · {{ $correction['corrected_at'] }}</div>
                                     <div class="break-words">{{ $correction['reason'] }}</div>
                                 </li>
@@ -454,20 +457,33 @@
                     @php
                         $showCorrectionErrors = $errors->paymentAmountCorrection->any()
                             && (int) old('correction_payment_id') === $payment->id;
+                        $isTrialPayment = $payment->payment_method === 'trial';
                     @endphp
                     <details @if($showCorrectionErrors) open @endif>
-                        <summary class="cursor-pointer text-xs font-bold text-slate-700 hover:text-slate-900">Corregir importe</summary>
+                        <summary class="cursor-pointer text-xs font-bold text-slate-700 hover:text-slate-900">{{ $isTrialPayment ? 'Registrar cobro' : 'Corregir importe' }}</summary>
                         <form action="{{ route('admin.tenants.payments.correct-amount', [$tenant, $payment]) }}" method="POST" class="mt-2 space-y-2 text-left">
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="correction_payment_id" value="{{ $payment->id }}">
                             <input type="hidden" name="current_amount" value="{{ number_format($payment->amount, 2, '.', '') }}">
+                            <input type="hidden" name="current_method" value="{{ $payment->payment_method }}">
                             <label class="block text-xs font-bold text-slate-700">
                                 Nuevo importe ({{ $payment->currency }})
                                 <input type="number" name="corrected_amount" min="0.01" max="99999999.99" step="0.01" required
-                                       value="{{ $showCorrectionErrors ? old('corrected_amount') : number_format($payment->amount, 2, '.', '') }}"
+                                       value="{{ $showCorrectionErrors ? old('corrected_amount') : ($isTrialPayment ? '' : number_format($payment->amount, 2, '.', '')) }}"
                                        class="mt-1 w-full rounded-lg border-slate-200 text-sm">
                             </label>
+                            @if($isTrialPayment)
+                                <label class="block text-xs font-bold text-slate-700">
+                                    Método de pago
+                                    <select name="corrected_method" required class="mt-1 w-full rounded-lg border-slate-200 text-sm">
+                                        <option value="">Seleccionar método</option>
+                                        @foreach(['cash' => 'Efectivo', 'transfer' => 'Transferencia', 'card_manual' => 'Tarjeta', 'other' => 'Otro'] as $value => $label)
+                                            <option value="{{ $value }}" @selected($showCorrectionErrors && old('corrected_method') === $value)>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </label>
+                            @endif
                             <label class="block text-xs font-bold text-slate-700">
                                 Motivo de la corrección
                                 <textarea name="correction_reason" required maxlength="500" rows="2" class="mt-1 w-full rounded-lg border-slate-200 text-sm">{{ $showCorrectionErrors ? old('correction_reason') : '' }}</textarea>
@@ -475,7 +491,7 @@
                             @if($showCorrectionErrors)
                                 <p role="alert" class="text-xs text-rose-700">{{ $errors->paymentAmountCorrection->first() }}</p>
                             @endif
-                            <button type="submit" class="rounded-lg bg-slate-700 px-3 py-2 text-xs font-bold text-white">Guardar corrección</button>
+                            <button type="submit" class="rounded-lg bg-slate-700 px-3 py-2 text-xs font-bold text-white">{{ $isTrialPayment ? 'Guardar cobro' : 'Guardar corrección' }}</button>
                         </form>
                     </details>
                 @elseif($payment->provider === 'manual' && $payment->status === 'pending')

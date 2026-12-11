@@ -44,8 +44,7 @@ protected $casts = [
 public function canCorrectAmount(): bool
 {
     return $this->provider === 'manual'
-        && $this->status === 'paid'
-        && $this->payment_method !== 'trial';
+        && $this->status === 'paid';
 }
 
 public function plan()

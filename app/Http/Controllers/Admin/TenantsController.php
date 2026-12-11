@@ -445,8 +445,14 @@ public function correctPaymentAmount(Request $request, Tenant $tenant, TenantPay
 
     $data = $request->validateWithBag('paymentAmountCorrection', [
         'current_amount' => ['required', 'decimal:2'],
+        'current_method' => ['nullable', 'string'],
         'corrected_amount' => ['required', 'decimal:0,2', 'min:0.01', 'max:99999999.99'],
         'correction_reason' => ['required', 'string', 'max:500'],
+        'corrected_method' => [
+            Rule::requiredIf($payment->payment_method === 'trial'),
+            'nullable',
+            Rule::in(['cash', 'transfer', 'card_manual', 'other']),
+        ],
     ]);
 
     $actor = $request->user();
@@ -459,18 +465,40 @@ public function correctPaymentAmount(Request $request, Tenant $tenant, TenantPay
         $previous = number_format((float) $locked->amount, 2, '.', '');
         $corrected = number_format((float) $data['corrected_amount'], 2, '.', '');
 
-        if ($previous !== (string) $data['current_amount']) {
-            return 'El importe cambió desde que abriste la página. Revisa el importe actual e intenta de nuevo.';
+        $previousMethod = $locked->payment_method;
+        if ($previous !== (string) $data['current_amount'] || $previousMethod !== ($data['current_method'] ?? null)) {
+            return 'El pago cambió desde que abriste la página. Revisa el registro actual e intenta de nuevo.';
         }
 
-        if ($previous === $corrected) {
+        $wasTrial = $previousMethod === 'trial';
+        if (! $wasTrial && $previous === $corrected) {
             return 'El nuevo importe debe ser distinto al actual.';
+        }
+
+        if ($wasTrial) {
+            $locked->payment_method = $data['corrected_method'];
+
+            $subscription = $locked->subscription()->where('tenant_id', $tenant->id)
+                ->lockForUpdate()->first();
+
+            if ($subscription?->trial_ends_at) {
+                $currentTenant = Tenant::query()->lockForUpdate()->findOrFail($tenant->id);
+                if ($currentTenant->trial_ends_at?->equalTo($subscription->trial_ends_at)
+                    && $currentTenant->subscription_ends_at?->equalTo($subscription->ends_at)
+                    && (int) $currentTenant->plan_id === (int) $subscription->plan_id) {
+                    $currentTenant->update(['trial_ends_at' => null]);
+                }
+
+                $subscription->update(['trial_ends_at' => null]);
+            }
         }
 
         $corrections = $locked->amount_corrections ?? [];
         $corrections[] = [
             'previous_amount' => $previous,
             'corrected_amount' => $corrected,
+            'previous_method' => $previousMethod,
+            'corrected_method' => $locked->payment_method,
             'reason' => $data['correction_reason'],
             'corrected_by' => $actor->id,
             'corrected_by_name' => $actor->name,
@@ -488,7 +516,9 @@ public function correctPaymentAmount(Request $request, Tenant $tenant, TenantPay
 
     return $message
         ? $redirect->with('error', $message)
-        : $redirect->with('success', 'Importe del pago manual corregido.');
+        : $redirect->with('success', $payment->payment_method === 'trial'
+            ? 'Cobro manual registrado con la misma vigencia.'
+            : 'Importe del pago manual corregido.');
 }
 
 public function recordPayment(Request $request, Tenant $tenant, TenantPayment $payment)
