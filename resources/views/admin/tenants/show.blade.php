@@ -305,26 +305,43 @@
     
        <thead>
     <tr class="bg-[#0F172A] text-[10px] font-black uppercase tracking-widest text-white">
-        <th class="px-3 py-3">Fecha de pago</th>
-        <th class="px-3 py-3">Registrado el</th>
+        <th class="px-3 py-3">Fechas del pago</th>
         <th class="px-3 py-3">Plan</th>
         <th class="px-3 py-3">Monto</th>
         <th class="px-3 py-3">Método</th>
-        <th class="px-3 py-3">Estado</th>
-        <th class="px-3 py-3">Desde</th>
-        <th class="px-3 py-3">Vence</th>
+        <th class="px-3 py-3">Estado del pago</th>
+        <th class="px-3 py-3">Membresía y vigencia</th>
         <th class="px-3 py-3 text-right">Acción</th>
     </tr>
 </thead>
 
 <tbody class="divide-y divide-slate-50 text-sm">
+    @php
+        $subscriptionsById = $tenant->subscriptions->keyBy('id');
+        $activeSubscriptionId = $billingSummary['active_subscription']?->id;
+    @endphp
     @forelse($payments as $payment)
+        @php
+            $membership = $subscriptionsById->get($payment->tenant_subscription_id);
+            $membershipStartsAt = $membership?->starts_at ?? $payment->period_starts_at;
+            $membershipEndsAt = $membership?->ends_at ?? $payment->period_ends_at;
+            $membershipStatus = match (true) {
+                $payment->status === 'cancelled' || $membership?->status === 'cancelled' => 'Cancelada',
+                $payment->status === 'pending' => 'Pendiente de pago',
+                $payment->status !== 'paid' => 'Sin confirmar',
+                $membership === null => 'Sin membresía vinculada',
+                $membershipEndsAt?->isPast() === true => 'Vencida',
+                $membershipStartsAt?->isFuture() === true || $membership->status === 'scheduled' => 'Programada',
+                $membership->id === $activeSubscriptionId && $billingSummary['status'] === 'admin_blocked' => 'Acceso bloqueado',
+                $membership->id === $activeSubscriptionId => $membership->trial_ends_at ? 'Prueba vigente' : 'Activa',
+                default => 'No activa',
+            };
+        @endphp
         <tr class="hover:bg-slate-50 transition">
             <td class="px-3 py-3 font-bold text-slate-600">
+                <span class="block text-[10px] font-medium text-slate-500">Fecha de pago</span>
                 @include('admin.tenants.partials.payment-date', ['date' => $payment->paid_at])
-            </td>
-
-            <td class="px-3 py-3 font-bold text-slate-600 whitespace-nowrap">
+                <span class="mt-2 block text-[10px] font-medium text-slate-500">Registrado el</span>
                 @include('admin.tenants.partials.payment-date', ['date' => $payment->created_at, 'showTime' => true])
             </td>
 
@@ -437,12 +454,14 @@
                 @endif
             </td>
 
-            <td class="px-3 py-3 font-bold text-slate-600 whitespace-nowrap">
-                @include('admin.tenants.partials.payment-date', ['date' => $payment->period_starts_at])
-            </td>
-
-            <td class="px-3 py-3 font-bold text-slate-600 whitespace-nowrap">
-                @include('admin.tenants.partials.payment-date', ['date' => $payment->period_ends_at])
+            <td class="px-3 py-3 text-slate-600">
+                <span class="inline-block rounded-full px-2 py-1 text-[10px] font-black {{ in_array($membershipStatus, ['Activa', 'Prueba vigente'], true) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' }}">
+                    {{ $membershipStatus }}
+                </span>
+                <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold">
+                    <span class="whitespace-nowrap">Desde {{ $membershipStartsAt?->format('d/m/Y') ?? '—' }}</span>
+                    <span class="whitespace-nowrap">Vence {{ $membershipEndsAt?->format('d/m/Y') ?? '—' }}</span>
+                </div>
             </td>
 
             <td class="px-3 py-3 text-right">
@@ -523,7 +542,7 @@
         </tr>
     @empty
         <tr>
-            <td colspan="9" class="px-8 py-6 text-center text-slate-400 font-bold uppercase text-[10px] tracking-widest italic">
+            <td colspan="7" class="px-8 py-6 text-center text-slate-400 font-bold uppercase text-[10px] tracking-widest italic">
                 Sin pagos registrados
             </td>
         </tr>
