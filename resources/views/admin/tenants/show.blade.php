@@ -161,7 +161,7 @@
             <div class="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
                 <div>
                     <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Vence</p>
-                    <p class="text-sm font-black text-[#0F172A] mt-0.5">{{ $billingSummary['ends_at'] ? $billingSummary['ends_at']->format('d M, Y') : 'Sin fecha' }}</p>
+                    <p class="text-sm font-black text-[#0F172A] mt-0.5">{{ $billingSummary['ends_at'] ? $billingSummary['ends_at']->copy()->locale('es')->translatedFormat('d M Y') : 'Sin fecha' }}</p>
                 </div>
                 <div>
                     <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Evidencia</p>
@@ -305,30 +305,30 @@
     
        <thead>
     <tr class="bg-[#0F172A] text-[10px] font-black uppercase tracking-widest text-white">
-        <th class="px-8 py-3.5 whitespace-nowrap">Fecha de pago</th>
-        <th class="px-8 py-3.5 whitespace-nowrap">Registrado el</th>
-        <th class="px-8 py-3.5">Plan</th>
-        <th class="px-8 py-3.5">Monto</th>
-        <th class="px-8 py-3.5">Método</th>
-        <th class="px-8 py-3.5">Status</th>
-        <th class="px-8 py-3.5">Desde</th>
-        <th class="px-8 py-3.5">Vence</th>
-        <th class="px-8 py-3.5 text-right">Accion</th>
+        <th class="px-3 py-3">Fecha de pago</th>
+        <th class="px-3 py-3">Registrado el</th>
+        <th class="px-3 py-3">Plan</th>
+        <th class="px-3 py-3">Monto</th>
+        <th class="px-3 py-3">Método</th>
+        <th class="px-3 py-3">Estado</th>
+        <th class="px-3 py-3">Desde</th>
+        <th class="px-3 py-3">Vence</th>
+        <th class="px-3 py-3 text-right">Acción</th>
     </tr>
 </thead>
 
 <tbody class="divide-y divide-slate-50 text-sm">
     @forelse($payments as $payment)
         <tr class="hover:bg-slate-50 transition">
-            <td class="px-8 py-4 font-bold text-slate-600">
-                {{ $payment->paid_at?->format('d M, Y') ?? '—' }}
+            <td class="px-3 py-3 font-bold text-slate-600">
+                @include('admin.tenants.partials.payment-date', ['date' => $payment->paid_at])
             </td>
 
-            <td class="px-8 py-4 font-bold text-slate-600 whitespace-nowrap">
-                {{ $payment->created_at?->format('d/m/Y H:i') ?? '—' }}
+            <td class="px-3 py-3 font-bold text-slate-600 whitespace-nowrap">
+                @include('admin.tenants.partials.payment-date', ['date' => $payment->created_at, 'showTime' => true])
             </td>
 
-            <td class="px-8 py-4 font-bold text-slate-800">
+            <td class="px-3 py-3 font-bold text-slate-800">
                 {{ $payment->plan?->name ?? 'Sin plan' }}
                 <div class="mt-1 text-[10px] font-semibold text-slate-500">Pago #{{ $payment->id }}</div>
                 @if($payment->replaces_tenant_payment_id)
@@ -345,7 +345,7 @@
                 @endif
             </td>
 
-            <td class="px-8 py-4 font-black text-slate-900">
+            <td class="px-3 py-3 font-black text-slate-900">
                 ${{ number_format($payment->amount, 2) }}
                 <span class="text-[10px] text-slate-400">{{ $payment->currency }}</span>
                 @if($payment->amount_corrections)
@@ -367,17 +367,21 @@
                 @endif
             </td>
 
-           <td class="px-8 py-4">
+           <td class="px-3 py-3">
     <div class="flex items-center gap-2">
         <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-black uppercase tracking-widest">
             @if($payment->payment_method === 'trial')
-                Trial
+                Periodo de prueba
             @elseif($payment->payment_method === 'stripe_checkout')
-                Stripe checkout
+                Pago en Stripe
             @elseif($payment->payment_method === 'transfer')
                 Transferencia
             @elseif($payment->payment_method === 'cash')
                 Efectivo
+            @elseif($payment->payment_method === 'card_manual')
+                Tarjeta
+            @elseif($payment->payment_method === 'other')
+                Otro
             @else
                 {{ $payment->payment_method ?? $payment->provider ?? 'manual' }}
             @endif
@@ -399,7 +403,7 @@
     </div>
 </td>
 
-            <td class="px-8 py-4">
+            <td class="px-3 py-3">
                 @if($payment->status === 'pending' && $payment->provider === 'manual')
                     <button type="button" @click="paymentToRegister = {{ $payment->id }}" class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest cursor-pointer hover:ring-2 hover:ring-yellow-300
                 @else
@@ -421,6 +425,8 @@
                         Pendiente
                     @elseif($payment->status === 'cancelled')
                         Cancelado
+                    @elseif($payment->status === 'failed')
+                        Fallido
                     @else
                         {{ $payment->status }}
                     @endif
@@ -431,15 +437,15 @@
                 @endif
             </td>
 
-            <td class="px-8 py-4 font-bold text-slate-600 whitespace-nowrap">
-                {{ $payment->period_starts_at?->format('d M, Y') ?? '—' }}
+            <td class="px-3 py-3 font-bold text-slate-600 whitespace-nowrap">
+                @include('admin.tenants.partials.payment-date', ['date' => $payment->period_starts_at])
             </td>
 
-            <td class="px-8 py-4 font-bold text-slate-600 whitespace-nowrap">
-                {{ $payment->period_ends_at?->format('d M, Y') ?? '—' }}
+            <td class="px-3 py-3 font-bold text-slate-600 whitespace-nowrap">
+                @include('admin.tenants.partials.payment-date', ['date' => $payment->period_ends_at])
             </td>
 
-            <td class="px-8 py-4 text-right">
+            <td class="px-3 py-3 text-right">
                 @if($payment->status === 'pending' && filter_var($tenant->email, FILTER_VALIDATE_EMAIL))
                     <form action="{{ route('admin.tenants.pending-payment-reminder', $tenant) }}" method="POST" class="inline-block mr-2" onsubmit="return confirm('¿Enviar recordatorio de pago a este cliente?')">
                         @csrf
