@@ -148,7 +148,7 @@
                 @endif
 
                 {{-- Form --}}
-                <div class="login-fields space-y-5">
+                <form method="POST" action="{{ route('login.store') }}" class="login-fields space-y-5">
                     @csrf
 
                     {{-- Email --}}
@@ -231,7 +231,6 @@
                     {{-- Submit --}}
                     <button
                         type="submit"
-                        onclick="this.closest('div.space-y-5').closest('div').querySelector('form') ? this.closest('form').submit() : submitLogin()"
                         id="submit-btn"
                         class="btn-primary w-full flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 py-3.5 text-sm font-bold text-white"
                     >
@@ -240,7 +239,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
                         </svg>
                     </button>
-                </div>
+                </form>
 
                 {{-- Divider --}}
                 <div class="login-divider my-7 border-t border-slate-100"></div>
@@ -289,34 +288,5 @@
         </div>
     </main>
 
-    {{-- Wrap the inputs in a real form for POST --}}
-    <script>
-        // Wrap the button click into a proper form submission
-        document.getElementById('submit-btn').addEventListener('click', function () {
-            const card = this.closest('.card-animate');
-            const email = card.querySelector('#email').value;
-            const password = card.querySelector('#password').value;
-            const remember = card.querySelector('[name="remember"]').checked;
-            const csrf = card.querySelector('[name="_token"]').value;
-
-            const form = document.createElement('form');
-            form.method = 'POST';
-            form.action = '{{ route("login.store") }}';
-
-            const addInput = (n, v) => {
-                const i = document.createElement('input');
-                i.type = 'hidden'; i.name = n; i.value = v;
-                form.appendChild(i);
-            };
-
-            addInput('_token', csrf);
-            addInput('email', email);
-            addInput('password', password);
-            if (remember) addInput('remember', '1');
-
-            document.body.appendChild(form);
-            form.submit();
-        });
-    </script>
 </body>
 </html>
