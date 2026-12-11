@@ -438,6 +438,59 @@ public function replaceStripePayment(Request $request, Tenant $tenant, TenantPay
         ->with('success', 'Pago manual registrado y checkout Stripe cancelado.');
 }
 
+public function correctPaymentAmount(Request $request, Tenant $tenant, TenantPayment $payment)
+{
+    abort_unless((int) $payment->tenant_id === (int) $tenant->id, 404);
+    abort_unless($payment->canCorrectAmount(), 409);
+
+    $data = $request->validateWithBag('paymentAmountCorrection', [
+        'current_amount' => ['required', 'decimal:2'],
+        'corrected_amount' => ['required', 'decimal:0,2', 'min:0.01', 'max:99999999.99'],
+        'correction_reason' => ['required', 'string', 'max:500'],
+    ]);
+
+    $actor = $request->user();
+    $message = DB::transaction(function () use ($tenant, $payment, $data, $actor) {
+        $locked = TenantPayment::query()->where('tenant_id', $tenant->id)
+            ->lockForUpdate()->findOrFail($payment->id);
+
+        abort_unless($locked->canCorrectAmount(), 409);
+
+        $previous = number_format((float) $locked->amount, 2, '.', '');
+        $corrected = number_format((float) $data['corrected_amount'], 2, '.', '');
+
+        if ($previous !== (string) $data['current_amount']) {
+            return 'El importe cambió desde que abriste la página. Revisa el importe actual e intenta de nuevo.';
+        }
+
+        if ($previous === $corrected) {
+            return 'El nuevo importe debe ser distinto al actual.';
+        }
+
+        $corrections = $locked->amount_corrections ?? [];
+        $corrections[] = [
+            'previous_amount' => $previous,
+            'corrected_amount' => $corrected,
+            'reason' => $data['correction_reason'],
+            'corrected_by' => $actor->id,
+            'corrected_by_name' => $actor->name,
+            'corrected_at' => now()->format('Y-m-d H:i:s'),
+        ];
+
+        $locked->amount = $corrected;
+        $locked->amount_corrections = $corrections;
+        $locked->save();
+
+        return null;
+    });
+
+    $redirect = redirect()->route('admin.tenants.show', $tenant);
+
+    return $message
+        ? $redirect->with('error', $message)
+        : $redirect->with('success', 'Importe del pago manual corregido.');
+}
+
 public function recordPayment(Request $request, Tenant $tenant, TenantPayment $payment)
 {
     abort_unless((int) $payment->tenant_id === (int) $tenant->id, 404);

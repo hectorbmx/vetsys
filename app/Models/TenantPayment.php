@@ -34,11 +34,19 @@ class TenantPayment extends Model
 ];
 
 protected $casts = [
+    'amount_corrections' => 'array',
     'paid_at' => 'datetime',
     'period_starts_at' => 'datetime',
     'period_ends_at' => 'datetime',
     'cancelled_at' => 'datetime',
 ];
+
+public function canCorrectAmount(): bool
+{
+    return $this->provider === 'manual'
+        && $this->status === 'paid'
+        && $this->payment_method !== 'trial';
+}
 
 public function plan()
 {

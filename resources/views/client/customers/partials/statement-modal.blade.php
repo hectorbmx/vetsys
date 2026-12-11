@@ -92,10 +92,10 @@
 
                                 <table class="w-full text-left">
                                     <thead>
-                                        <tr class="border-b border-slate-100 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">
-                                            <th class="py-3">Caballo</th>
-                                            <th class="py-3">Cantidad de servicios</th>
-                                            <th class="py-3">Total</th>
+                                        <tr class="bg-slate-700 text-center text-[10px] font-black uppercase tracking-widest text-white">
+                                            <th scope="col" class="rounded-l-lg px-2 py-3">Caballo</th>
+                                            <th scope="col" class="px-2 py-3">Cantidad de servicios</th>
+                                            <th scope="col" class="rounded-r-lg px-2 py-3">Total</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100 text-center">

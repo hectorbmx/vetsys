@@ -199,12 +199,15 @@
                 </span>
             </a>
         </th>
+        @if($usesMonthlyCutoffBilling)
+            <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">Crear cuenta</th>
+        @endif
         <th class="px-6 py-4 text-[10px] font-black uppercase tracking-widest">
             @php($debtSort = $sortIndicator('general_debt'))
             <a href="{{ $sortLink('general_debt') }}"
                class="inline-flex items-center justify-center gap-2 rounded-lg px-2 py-1 transition-colors {{ $sortColumn === 'general_debt' ? 'text-white bg-white/15' : 'text-white hover:bg-white/10' }}"
-               title="Ordenar por adeudo general">
-                <span>Adeudo General</span>
+               title="Ordenar por saldos">
+                <span>Saldos</span>
                 <span class="flex flex-col text-[8px] leading-[0.65rem]" aria-hidden="true">
                     <span class="{{ $debtSort['up'] ? 'text-white' : 'text-white/30' }}">▲</span>
                     <span class="{{ $debtSort['down'] ? 'text-white' : 'text-white/30' }}">▼</span>
@@ -213,9 +216,6 @@
         </th>
         {{-- <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">APP</th> --}}
         
-        @if($usesMonthlyCutoffBilling)
-            <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">Corte</th>
-        @endif
         <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest text-right">Detalles</th>
         <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">Estatus</th>
     </tr>
@@ -263,7 +263,23 @@
                                 </div>
                             </td> --}}
 
-                            {{-- Adeudo General --}}
+                            @if($usesMonthlyCutoffBilling)
+                                <td class="px-6 py-2">
+                                    <button type="button"
+                                            @click="openStatementModal({
+                                                id: {{ $customer->id }},
+                                                name: @js($customer->full_name),
+                                                previewUrl: @js(route('client.customers.statements.preview', $customer)),
+                                                storeUrl: @js(route('client.customers.statements.store-manual', $customer))
+                                            })"
+                                            class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition-all hover:bg-emerald-100 hover:text-emerald-700"
+                                            title="Crear cuenta de {{ $customer->full_name }}">
+                                        $
+                                    </button>
+                                </td>
+                            @endif
+
+                            {{-- Saldos --}}
                             <td class="px-6 py-2">
                                 @php($generalDebt = (float) ($customer->general_debt ?? 0))
                                 <a href="{{ route('client.customers.show', ['customer' => $customer->id, 'tab' => 'notas']) }}"
@@ -278,21 +294,6 @@
                                 </a>
                             </td>
 
-                            @if($usesMonthlyCutoffBilling)
-                                <td class="px-6 py-2">
-                                    <button type="button"
-                                            @click="openStatementModal({
-                                                id: {{ $customer->id }},
-                                                name: @js($customer->full_name),
-                                                previewUrl: @js(route('client.customers.statements.preview', $customer)),
-                                                storeUrl: @js(route('client.customers.statements.store-manual', $customer))
-                                            })"
-                                            class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition-all hover:bg-emerald-100 hover:text-emerald-700"
-                                            title="Crear corte de {{ $customer->full_name }}">
-                                        $
-                                    </button>
-                                </td>
-                            @endif
 
                             {{-- Acciones --}}
                             <td class="px-6 py-2 text-right">

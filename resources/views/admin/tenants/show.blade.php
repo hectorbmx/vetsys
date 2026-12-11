@@ -300,15 +300,18 @@
         <div role="alert" class="mx-8 mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-700">{{ $errors->first() }}</div>
     @endif
 
+    <div class="overflow-x-auto">
     <table class="w-full text-left">
     
        <thead>
     <tr class="bg-[#0F172A] text-[10px] font-black uppercase tracking-widest text-white">
-        <th class="px-8 py-3.5">Fecha</th>
+        <th class="px-8 py-3.5 whitespace-nowrap">Fecha de pago</th>
+        <th class="px-8 py-3.5 whitespace-nowrap">Registrado el</th>
         <th class="px-8 py-3.5">Plan</th>
         <th class="px-8 py-3.5">Monto</th>
         <th class="px-8 py-3.5">Método</th>
         <th class="px-8 py-3.5">Status</th>
+        <th class="px-8 py-3.5">Desde</th>
         <th class="px-8 py-3.5">Vence</th>
         <th class="px-8 py-3.5 text-right">Accion</th>
     </tr>
@@ -321,12 +324,16 @@
                 {{ $payment->paid_at?->format('d M, Y') ?? '—' }}
             </td>
 
+            <td class="px-8 py-4 font-bold text-slate-600 whitespace-nowrap">
+                {{ $payment->created_at?->format('d/m/Y H:i') ?? '—' }}
+            </td>
+
             <td class="px-8 py-4 font-bold text-slate-800">
                 {{ $payment->plan?->name ?? 'Sin plan' }}
                 <div class="mt-1 text-[10px] font-semibold text-slate-500">Pago #{{ $payment->id }}</div>
                 @if($payment->replaces_tenant_payment_id)
                     <div class="mt-1 text-[10px] font-bold text-emerald-700">Sustituye Stripe #{{ $payment->replaces_tenant_payment_id }}</div>
-                    <div class="text-[10px] font-semibold text-slate-500">Registrado por {{ $payment->createdBy?->name ?? 'usuario no disponible' }} · {{ $payment->created_at?->format('d/m/Y H:i') }}</div>
+                    <div class="text-[10px] font-semibold text-slate-500">Registrado por {{ $payment->createdBy?->name ?? 'usuario no disponible' }}</div>
                 @elseif($payment->cancellation_reason === 'replaced_by_manual_payment')
                     <div class="mt-1 text-[10px] font-bold text-amber-700">Checkout sustituido por pago manual #{{ $payments->firstWhere('replaces_tenant_payment_id', $payment->id)?->id ?? '—' }}</div>
                     <div class="text-[10px] font-semibold text-slate-500">Cancelado por {{ $payment->cancelledBy?->name ?? 'usuario no disponible' }} · {{ $payment->cancelled_at?->format('d/m/Y H:i') }}</div>
@@ -341,6 +348,20 @@
             <td class="px-8 py-4 font-black text-slate-900">
                 ${{ number_format($payment->amount, 2) }}
                 <span class="text-[10px] text-slate-400">{{ $payment->currency }}</span>
+                @if($payment->amount_corrections)
+                    <details class="mt-1 text-xs font-medium text-slate-600">
+                        <summary class="cursor-pointer">Historial de importes</summary>
+                        <ul class="mt-2 space-y-2">
+                            @foreach(array_reverse($payment->amount_corrections) as $correction)
+                                <li>
+                                    <div class="font-bold">${{ number_format($correction['previous_amount'], 2) }} → ${{ number_format($correction['corrected_amount'], 2) }}</div>
+                                    <div>{{ $correction['corrected_by_name'] }} · {{ $correction['corrected_at'] }}</div>
+                                    <div class="break-words">{{ $correction['reason'] }}</div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </details>
+                @endif
             </td>
 
            <td class="px-8 py-4">
@@ -407,7 +428,11 @@
                 @endif
             </td>
 
-            <td class="px-8 py-4 font-bold text-slate-600">
+            <td class="px-8 py-4 font-bold text-slate-600 whitespace-nowrap">
+                {{ $payment->period_starts_at?->format('d M, Y') ?? '—' }}
+            </td>
+
+            <td class="px-8 py-4 font-bold text-slate-600 whitespace-nowrap">
                 {{ $payment->period_ends_at?->format('d M, Y') ?? '—' }}
             </td>
 
@@ -425,7 +450,32 @@
                         </button>
                     </form>
                 @endif
-                @if($payment->provider === 'manual' && $payment->status === 'pending')
+                @if($payment->canCorrectAmount())
+                    @php($showCorrectionErrors = $errors->paymentAmountCorrection->any() && (int) old('correction_payment_id') === $payment->id)
+                    <details @if($showCorrectionErrors) open @endif>
+                        <summary class="cursor-pointer text-xs font-bold text-slate-700 hover:text-slate-900">Corregir importe</summary>
+                        <form action="{{ route('admin.tenants.payments.correct-amount', [$tenant, $payment]) }}" method="POST" class="mt-2 space-y-2 text-left">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="correction_payment_id" value="{{ $payment->id }}">
+                            <input type="hidden" name="current_amount" value="{{ number_format($payment->amount, 2, '.', '') }}">
+                            <label class="block text-xs font-bold text-slate-700">
+                                Nuevo importe ({{ $payment->currency }})
+                                <input type="number" name="corrected_amount" min="0.01" max="99999999.99" step="0.01" required
+                                       value="{{ $showCorrectionErrors ? old('corrected_amount') : number_format($payment->amount, 2, '.', '') }}"
+                                       class="mt-1 w-full rounded-lg border-slate-200 text-sm">
+                            </label>
+                            <label class="block text-xs font-bold text-slate-700">
+                                Motivo de la corrección
+                                <textarea name="correction_reason" required maxlength="500" rows="2" class="mt-1 w-full rounded-lg border-slate-200 text-sm">{{ $showCorrectionErrors ? old('correction_reason') : '' }}</textarea>
+                            </label>
+                            @if($showCorrectionErrors)
+                                <p role="alert" class="text-xs text-rose-700">{{ $errors->paymentAmountCorrection->first() }}</p>
+                            @endif
+                            <button type="submit" class="rounded-lg bg-slate-700 px-3 py-2 text-xs font-bold text-white">Guardar corrección</button>
+                        </form>
+                    </details>
+                @elseif($payment->provider === 'manual' && $payment->status === 'pending')
                     <form action="{{ route('admin.tenants.payments.destroy', [$tenant, $payment]) }}" method="POST" onsubmit="return confirm('¿Eliminar este registro pendiente y su suscripción pendiente?')">
                         @csrf
                         @method('DELETE')
@@ -448,13 +498,14 @@
         </tr>
     @empty
         <tr>
-            <td colspan="7" class="px-8 py-6 text-center text-slate-400 font-bold uppercase text-[10px] tracking-widest italic">
+            <td colspan="9" class="px-8 py-6 text-center text-slate-400 font-bold uppercase text-[10px] tracking-widest italic">
                 Sin pagos registrados
             </td>
         </tr>
     @endforelse
 </tbody>
     </table>
+    </div>
 
     @foreach($payments as $payment)
         @if($payment->status === 'pending' && $payment->provider === 'manual')

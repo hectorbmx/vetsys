@@ -698,9 +698,9 @@
             @click.outside="animalModalOpen = false"
         >
             {{-- Header --}}
-            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-                <h3 class="text-sm font-black theme-text-heading">Nuevo Caballo</h3>
-                <button @click="animalModalOpen = false" class="text-slate-400 hover:text-slate-600 transition-colors">
+            <div class="flex items-center justify-between bg-slate-700 px-6 py-4 text-white">
+                <h3 class="text-sm font-black">Nuevo Caballo</h3>
+                <button type="button" aria-label="Cerrar" @click="animalModalOpen = false" class="text-slate-200 hover:text-white transition-colors">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                     </svg>

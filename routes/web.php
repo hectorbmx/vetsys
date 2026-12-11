@@ -154,6 +154,7 @@ Route::middleware(['auth', 'role:super-admin'])
         Route::post('/tenants/{tenant}/assign-plan', [TenantsController::class, 'assignPlan'])->name('tenants.assign-plan');
         Route::post('/tenants/{tenant}/payments/{payment}/replace-stripe', [TenantsController::class, 'replaceStripePayment'])->name('tenants.payments.replace-stripe');
         Route::patch('/tenants/{tenant}/payments/{payment}/record-payment', [TenantsController::class, 'recordPayment'])->name('tenants.payments.record-payment');
+        Route::patch('/tenants/{tenant}/payments/{payment}/correct-amount', [TenantsController::class, 'correctPaymentAmount'])->name('tenants.payments.correct-amount');
         Route::get('/tenants/{tenant}/payments/{payment}/evidence', [TenantsController::class, 'downloadPaymentEvidence'])->name('tenants.payments.evidence');
         Route::post('/tenants/{tenant}/stripe-checkout-link', [TenantsController::class, 'stripeCheckoutLink'])->name('tenants.stripe-checkout-link');
         Route::delete('/tenants/{tenant}/payments/clear-cancelled', [TenantsController::class, 'clearCancelledPayments'])->name('tenants.payments.clear-cancelled');

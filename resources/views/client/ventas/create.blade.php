@@ -1,6 +1,6 @@
 @extends('layouts.client')
 
-@section('title', $editingNote ? 'Editar Nota' : 'Primera Venta')
+@section('title', $editingNote ? 'Editar Nota' : 'Agregar servicios a caballos')
 @section('contextual-tour', 'first-sale')
 
 @section('content')
@@ -73,8 +73,7 @@
     {{-- ENCABEZADO --}}
     <div class="flex justify-between items-center">
         <div>
-            <h1 class="text-xl font-black theme-text-heading uppercase tracking-widest">{{ $editingNote ? 'Editar Nota de Venta' : 'Nueva Nota de Venta' }}</h1>
-            <p class="text-xs text-slate-400 font-medium mt-0.5">Genera cargos a clientes, asigna conceptos a pacientes y procesa pagos al instante.</p>
+            <h1 class="text-xl font-black theme-text-heading uppercase tracking-widest">{{ $editingNote ? 'Editar Nota de Venta' : 'Agregar servicios a caballos' }}</h1>
         </div>
         <a href="{{ $returnUrl }}" @click="confirmClose($event)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl font-bold text-xs tracking-wide transition-all">
             ← Volver
@@ -90,89 +89,90 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             
             {{-- SECCIÓN IZQUIERDA: CONFIGURACIÓN GENERAL Y BÚSQUEDAS (2/3) --}}
-            <div class="lg:col-span-2 space-y-6">
+            <div class="lg:col-span-2 space-y-3">
                 
                 {{-- PASO 1: BÚSQUEDA DEL CLIENTE Y FECHA --}}
-                <div data-tour="sale-customer" class="bg-white border border-slate-200 rounded-[24px] shadow-sm p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white border border-slate-200 rounded-[24px] shadow-sm p-4 space-y-3">
+                    <div data-tour="sale-customer" class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     
-                    {{-- Buscador de Cliente con Autocomplete --}}
-                    <div class="md:col-span-2 relative">
-                        <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">1. Buscar Cliente (Propietario)</label>
+                        {{-- Buscador de Cliente con Autocomplete --}}
+                        <div class="md:col-span-2 relative">
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">1. Buscar Cliente (Propietario)</label>
                         
-                        <div class="relative">
-                            <input type="text" x-model="customerQuery" @input.debounce.300ms="searchCustomers()" placeholder="Escribe nombre, apellido o teléfono..." class="w-full text-xs font-semibold theme-text-heading bg-white border border-slate-200 rounded-xl px-4 py-2.5 theme-input transition-colors" :disabled="selectedCustomer !== null">
+                            <div class="relative">
+                                <input type="text" x-model="customerQuery" @input.debounce.300ms="searchCustomers()" placeholder="Escribe nombre, apellido o teléfono..." class="w-full text-xs font-semibold theme-text-heading bg-white border border-slate-200 rounded-xl px-4 py-2.5 theme-input transition-colors" :disabled="selectedCustomer !== null">
                             
-                            {{-- Botón para remover cliente seleccionado --}}
-                            <template x-if="selectedCustomer !== null">
-                                <button type="button" @click="removeCustomer()" class="absolute right-3 top-2.5 text-xs font-bold text-rose-500 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg transition-colors">
-                                    Cambiar Cliente
-                                </button>
-                            </template>
-                        </div>
+                                {{-- Botón para remover cliente seleccionado --}}
+                                <template x-if="selectedCustomer !== null">
+                                    <button type="button" @click="removeCustomer()" class="absolute right-3 top-2.5 text-xs font-bold text-rose-500 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg transition-colors">
+                                        Cambiar Cliente
+                                    </button>
+                                </template>
+                            </div>
 
-                        {{-- Input Oculto para enviar el ID real al Backend --}}
-                        <input type="hidden" name="customer_id" :value="selectedCustomer ? selectedCustomer.id : ''">
-                        <p x-show="selectedCustomer && selectedCustomer.status === 'inactive'" x-cloak role="alert" class="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">El cliente no está activo y no podrás agregarle servicios.</p>
+                            {{-- Input Oculto para enviar el ID real al Backend --}}
+                            <input type="hidden" name="customer_id" :value="selectedCustomer ? selectedCustomer.id : ''">
+                            <p x-show="selectedCustomer && selectedCustomer.status === 'inactive'" x-cloak role="alert" class="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">El cliente no está activo y no podrás agregarle servicios.</p>
 
-                        {{-- Lista Desplegable de Sugerencias --}}
-                        <div x-show="customerSuggestions.length > 0" x-cloak class="absolute z-50 left-0 right-0 mt-1 bg-white border border-slate-200 shadow-xl rounded-xl overflow-hidden divide-y divide-slate-100">
-                            <template x-for="customer in customerSuggestions" :key="customer.id">
-                                <div @click="selectCustomer(customer)" class="p-3 hover:bg-slate-50 cursor-pointer transition-colors flex justify-between items-center">
-                                    <div>
-                                        <span class="text-xs font-bold theme-text-heading block" x-text="customer.full_name"></span>
-                                        <span class="text-[10px] text-slate-400 font-medium" x-text="'📞 ' + (customer.phone ?? 'Sin teléfono')"></span>
+                            {{-- Lista Desplegable de Sugerencias --}}
+                            <div x-show="customerSuggestions.length > 0" x-cloak class="absolute z-50 left-0 right-0 mt-1 bg-white border border-slate-200 shadow-xl rounded-xl overflow-hidden divide-y divide-slate-100">
+                                <template x-for="customer in customerSuggestions" :key="customer.id">
+                                    <div @click="selectCustomer(customer)" class="p-3 hover:bg-slate-50 cursor-pointer transition-colors flex justify-between items-center">
+                                        <div>
+                                            <span class="text-xs font-bold theme-text-heading block" x-text="customer.full_name"></span>
+                                            <span class="text-[10px] text-slate-400 font-medium" x-text="'📞 ' + (customer.phone ?? 'Sin teléfono')"></span>
+                                        </div>
+                                        <span class="text-[9px] theme-bg-primary-soft theme-text-primary-strong font-black px-2 py-1 rounded-full uppercase tracking-wider" x-text="customer.animals.length + ' mascotas'"></span>
                                     </div>
-                                    <span class="text-[9px] theme-bg-primary-soft theme-text-primary-strong font-black px-2 py-1 rounded-full uppercase tracking-wider" x-text="customer.animals.length + ' mascotas'"></span>
-                                </div>
-                            </template>
+                                </template>
+                            </div>
                         </div>
-                    </div>
 
-                    {{-- Campo de Fecha --}}
-                    <div>
-                        <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Fecha de la Nota</label>
-                        <input type="date" name="date_at" x-model="noteDate" required class="w-full text-xs font-bold theme-text-heading bg-white border border-slate-200 rounded-xl px-4 py-2.5 theme-input transition-colors">
-                    </div>
-                </div>
-
-                {{-- PASO 3: BUSCADOR DE ARTICULOS (Habilitado solo si ya elegiste cliente y pacientes) --}}
-                {{-- PASO 2: SELECCIONAR MASCOTAS A LAS QUE SE APLICARA LA NOTA --}}
-                <div data-tour="sale-animals" class="bg-white border border-slate-200 rounded-[24px] shadow-sm p-6 space-y-4" :class="{'opacity-50 pointer-events-none': selectedCustomer === null || selectedCustomer.status === 'inactive'}">
-                    <div class="flex items-start justify-between gap-4">
+                        {{-- Campo de Fecha --}}
                         <div>
-                            <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">2. Seleccionar Pacientes</label>
-                            <p class="text-[11px] font-semibold text-slate-500">Cada producto o servicio agregado se aplicara a todas las mascotas seleccionadas.</p>
+                            <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Fecha de la Nota</label>
+                            <input type="date" name="date_at" x-model="noteDate" required class="w-full text-xs font-bold theme-text-heading bg-white border border-slate-200 rounded-xl px-4 py-2.5 theme-input transition-colors">
                         </div>
-                        <span class="text-[10px] theme-bg-primary-soft theme-text-primary-strong font-black px-3 py-1.5 rounded-full uppercase tracking-wider" x-text="selectedAnimalIds.length + ' seleccionadas'"></span>
                     </div>
 
-                    <template x-if="selectedCustomer && selectedCustomer.animals.length > 0">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                            <template x-for="animal in selectedCustomer.animals" :key="animal.id">
-                                <label class="flex items-center gap-3 border rounded-xl px-3 py-3 cursor-pointer transition-all"
-                                       :class="isAnimalSelected(animal.id) ? 'theme-border-primary theme-bg-primary-soft theme-text-heading' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'">
-                                    <input type="checkbox" class="rounded border-slate-300 theme-text-primary theme-focus-ring-primary" :checked="isAnimalSelected(animal.id)" @change="toggleAnimal(animal.id)">
-                                    <span class="text-xs font-black" x-text="animal.name"></span>
-                                </label>
-                            </template>
+                    {{-- PASO 2: SELECCIONAR MASCOTAS A LAS QUE SE APLICARA LA NOTA --}}
+                    <div data-tour="sale-animals" x-show="selectedCustomer !== null" x-cloak class="border-t border-slate-100 pt-3 space-y-2" :class="{'opacity-50 pointer-events-none': selectedCustomer === null || selectedCustomer.status === 'inactive'}">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400">2. Seleccionar caballos</label>
+                                <p class="text-[11px] font-semibold text-slate-500">Cada concepto se aplica a todos los caballos seleccionados.</p>
+                            </div>
+                            <span class="text-[10px] theme-bg-primary-soft theme-text-primary-strong font-black px-3 py-1 rounded-full uppercase tracking-wider" x-text="selectedAnimalIds.length + ' seleccionados'"></span>
                         </div>
-                    </template>
 
-                    <template x-if="selectedCustomer && selectedCustomer.animals.length === 0">
-                        <div class="border border-amber-200 bg-amber-50 rounded-xl px-4 py-3 text-xs font-bold text-amber-800">
-                            Este cliente no tiene mascotas registradas. Para generar la nota primero registra al menos un paciente.
-                        </div>
-                    </template>
+                        <template x-if="selectedCustomer && selectedCustomer.animals.length > 0">
+                            <div class="flex max-h-24 flex-wrap items-start gap-2 overflow-y-auto p-1">
+                                <template x-for="animal in selectedCustomer.animals" :key="animal.id">
+                                    <label class="inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full border px-3 py-1 transition-all"
+                                           :class="isAnimalSelected(animal.id) ? 'theme-border-primary theme-bg-primary-soft theme-text-heading' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'">
+                                        <input type="checkbox" class="shrink-0 rounded border-slate-300 theme-text-primary theme-focus-ring-primary" :checked="isAnimalSelected(animal.id)" @change="toggleAnimal(animal.id)">
+                                        <span class="min-w-0 break-words text-xs font-black" x-text="animal.name"></span>
+                                    </label>
+                                </template>
+                            </div>
+                        </template>
 
-                    <template x-for="(animalId, index) in selectedAnimalIds" :key="animalId">
-                        <input type="hidden" :name="'animal_ids['+index+']'" :value="animalId">
-                    </template>
+                        <template x-if="selectedCustomer && selectedCustomer.animals.length === 0">
+                            <div class="border border-amber-200 bg-amber-50 rounded-xl px-4 py-3 text-xs font-bold text-amber-800">
+                                Este cliente no tiene mascotas registradas. Para generar la nota primero registra al menos un paciente.
+                            </div>
+                        </template>
+
+                        <template x-for="(animalId, index) in selectedAnimalIds" :key="animalId">
+                            <input type="hidden" :name="'animal_ids['+index+']'" :value="animalId">
+                        </template>
+                    </div>
                 </div>
 
-                <div data-tour="sale-items" class="bg-white border border-slate-200 rounded-[24px] shadow-sm p-6 space-y-4" :class="{'opacity-50 pointer-events-none': selectedCustomer === null || selectedCustomer.status === 'inactive' || selectedAnimalIds.length === 0}">
+                <div data-tour="sale-items" class="bg-white border border-slate-200 rounded-[24px] shadow-sm p-4 space-y-3" :class="{'opacity-50 pointer-events-none': selectedCustomer === null || selectedCustomer.status === 'inactive' || selectedAnimalIds.length === 0}">
                     <div class="relative">
-                        <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">3. Anadir Productos o Servicios al Detalle</label>
-                        <input type="text" x-model="itemQuery" @input.debounce.300ms="searchItems()" placeholder="Escribe el nombre del servicio o escanea el SKU del producto..." class="w-full text-xs font-semibold theme-text-heading bg-white border border-slate-200 rounded-xl px-4 py-2.5 theme-input transition-colors">
+                        <label for="sale-item-search" class="mb-1.5 block rounded-lg theme-bg-primary-soft px-3 py-1.5 text-[10px] font-black uppercase tracking-widest theme-text-primary-strong">3. Agregar productos o servicios</label>
+                        <input id="sale-item-search" type="text" x-model="itemQuery" @input.debounce.300ms="searchItems()" placeholder="Escribe el nombre del servicio o escanea el SKU del producto..." class="w-full text-xs font-semibold theme-text-heading bg-white border border-slate-200 rounded-xl px-4 py-2.5 theme-input transition-colors">
                         
                         {{-- Lista Desplegable de Artículos --}}
                         <div x-show="itemSuggestions.length > 0" x-cloak class="absolute z-40 left-0 right-0 mt-1 bg-white border border-slate-200 shadow-xl rounded-xl overflow-hidden divide-y divide-slate-100">
@@ -200,9 +200,9 @@
                     </div>
 
                     {{-- TABLA REACTIVA DE DETALLES --}}
-                    <div class="overflow-hidden border border-slate-100 rounded-2xl">
+                    <div class="overflow-x-auto border border-slate-100 rounded-2xl lg:max-h-[clamp(10rem,calc(100dvh_-_31rem),36rem)] lg:overflow-y-auto">
                         <table class="w-full text-left border-collapse">
-                            <thead>
+                            <thead class="lg:sticky lg:top-0 lg:z-10">
                                 <tr class="theme-bg-primary border-b theme-border-primary">
                                     <th class="px-4 py-3 text-[10px] font-black text-white uppercase tracking-widest">Concepto</th>
                                     <th class="px-4 py-3 text-[10px] font-black text-white uppercase tracking-widest w-20">Cant.</th>
@@ -257,7 +257,7 @@
                                 {{-- Fila Vacía --}}
                                 <template x-if="basket.length === 0">
                                     <tr>
-                                        <td colspan="5" class="px-4 py-10 text-center text-xs font-bold text-slate-400">
+                                        <td colspan="5" class="px-4 py-4 text-center text-xs font-bold text-slate-400">
                                             No has agregado ningún artículo a la nota todavía.
                                         </td>
                                     </tr>
