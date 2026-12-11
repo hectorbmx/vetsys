@@ -451,7 +451,10 @@
                     </form>
                 @endif
                 @if($payment->canCorrectAmount())
-                    @php($showCorrectionErrors = $errors->paymentAmountCorrection->any() && (int) old('correction_payment_id') === $payment->id)
+                    @php
+                        $showCorrectionErrors = $errors->paymentAmountCorrection->any()
+                            && (int) old('correction_payment_id') === $payment->id;
+                    @endphp
                     <details @if($showCorrectionErrors) open @endif>
                         <summary class="cursor-pointer text-xs font-bold text-slate-700 hover:text-slate-900">Corregir importe</summary>
                         <form action="{{ route('admin.tenants.payments.correct-amount', [$tenant, $payment]) }}" method="POST" class="mt-2 space-y-2 text-left">
