@@ -120,7 +120,7 @@
                                 \App\Models\Budget::STATUS_EXPIRED => 'bg-amber-50 text-amber-700',
                             ][$budget->status] ?? 'bg-slate-100 text-slate-500';
                         @endphp
-                        <tr class="transition-colors hover:bg-slate-50/60">
+                        <tr class="theme-table-row transition-colors">
                             <td class="px-6 py-4">
                                 <a href="{{ route('client.budgets.show', $budget) }}" class="text-xs font-mono font-black theme-text-heading theme-table-detail-link transition-colors">{{ $budget->folio }}</a>
                                 <p class="mt-1 text-[10px] font-semibold text-slate-400">{{ $budget->budget_date?->format('d/m/Y') }}</p>
