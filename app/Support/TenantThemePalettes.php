@@ -10,28 +10,16 @@ class TenantThemePalettes
     {
         return [
             'ocean' => [
-                'label' => 'Oceano',
-                'description' => 'Turquesa y azul profundo del panel actual.',
+                'label' => 'Claro',
+                'description' => 'Fondo claro con acento turquesa.',
                 'primary' => '#38b2ac',
                 'sidebar' => '#0f172a',
             ],
-            'violet' => [
-                'label' => 'Violeta',
-                'description' => 'Acento violeta con navegacion indigo.',
-                'primary' => '#7c3aed',
-                'sidebar' => '#1e1b4b',
-            ],
-            'forest' => [
-                'label' => 'Bosque',
-                'description' => 'Verde clinico con navegacion sobria.',
-                'primary' => '#059669',
-                'sidebar' => '#064e3b',
-            ],
-            'sunset' => [
-                'label' => 'Atardecer',
-                'description' => 'Naranja calido con navegacion oscura.',
-                'primary' => '#ea580c',
-                'sidebar' => '#431407',
+            'dark' => [
+                'label' => 'Oscuro',
+                'description' => 'Fondo oscuro con acento turquesa.',
+                'primary' => '#38b2ac',
+                'sidebar' => '#151a21',
             ],
         ];
     }

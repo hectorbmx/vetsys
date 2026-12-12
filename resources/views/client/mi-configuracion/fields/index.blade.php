@@ -87,7 +87,7 @@
 
                 {{-- Botón Guardar --}}
                 <div class="pt-4 border-t border-slate-100">
-                    <button type="submit" class="w-full theme-button-dark py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] hover:bg-slate-800 shadow-lg transition-colors">
+                    <button type="submit" class="w-full theme-button-dark py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow-lg transition-colors">
                         Agregar Campo Extra
                     </button>
                 </div>

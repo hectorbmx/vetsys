@@ -38,7 +38,7 @@
                 </div>
                 <div class="flex flex-col sm:flex-row gap-3">
                     <a href="{{ route('activation.show') }}"
-                       class="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-[#0F172A] text-white text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 transition">
+                       class="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-[#0F172A] text-white text-[10px] font-black uppercase tracking-widest transition theme-button-outline">
                         Ir a activacion
                     </a>
                     <button type="button"
@@ -118,7 +118,7 @@
             <form method="POST" action="{{ route('admin.tenants.resend-activation-code', $tenant) }}">
                 @csrf
                 <button type="submit"
-                        class="px-6 py-3 rounded-xl bg-[#0F172A] text-white text-xs font-black uppercase tracking-widest hover:bg-slate-800 transition-all">
+                        class="px-6 py-3 rounded-xl bg-[#0F172A] text-white text-xs font-black uppercase tracking-widest transition-all theme-button-outline">
                     Generar Acceso
                 </button>
             </form>
@@ -238,7 +238,7 @@
             </h2>
 
             @if($payments->contains(fn ($payment) => $payment->status === 'cancelled' && $payment->cancellation_reason !== 'replaced_by_manual_payment' && ! $payment->replaces_tenant_payment_id && ! $payments->contains('replaces_tenant_payment_id', $payment->id)))
-                <form action="{{ route('admin.tenants.payments.clear-cancelled', $tenant) }}" method="POST" onsubmit="return confirm('¿Eliminar todos los registros de pago cancelados?')">
+                <form action="{{ route('admin.tenants.payments.clear-cancelled', $tenant) }}" method="POST" data-confirm="¿Eliminar todos los registros de pago cancelados?" data-confirm-danger>
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="text-[10px] font-black text-rose-500 uppercase tracking-widest hover:underline">
@@ -466,7 +466,7 @@
 
             <td class="px-3 py-3 text-right">
                 @if($payment->status === 'pending' && filter_var($tenant->email, FILTER_VALIDATE_EMAIL))
-                    <form action="{{ route('admin.tenants.pending-payment-reminder', $tenant) }}" method="POST" class="inline-block mr-2" onsubmit="return confirm('¿Enviar recordatorio de pago a este cliente?')">
+                    <form action="{{ route('admin.tenants.pending-payment-reminder', $tenant) }}" method="POST" class="inline-block mr-2" data-confirm="¿Enviar recordatorio de pago a este cliente?" data-confirm-title="Enviar recordatorio" data-confirm-label="Enviar">
                         @csrf
                         <button type="submit"
                                 class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:bg-[#38B2AC]/10 hover:text-[#0F172A] transition"
@@ -516,11 +516,11 @@
                             @if($showCorrectionErrors)
                                 <p role="alert" class="text-xs text-rose-700">{{ $errors->paymentAmountCorrection->first() }}</p>
                             @endif
-                            <button type="submit" class="rounded-lg bg-slate-700 px-3 py-2 text-xs font-bold text-white">{{ $isTrialPayment ? 'Guardar cobro' : 'Guardar corrección' }}</button>
+                            <button type="submit" class="rounded-lg bg-slate-700 px-3 py-2 text-xs font-bold text-white theme-button-outline">{{ $isTrialPayment ? 'Guardar cobro' : 'Guardar corrección' }}</button>
                         </form>
                     </details>
                 @elseif($payment->provider === 'manual' && $payment->status === 'pending')
-                    <form action="{{ route('admin.tenants.payments.destroy', [$tenant, $payment]) }}" method="POST" onsubmit="return confirm('¿Eliminar este registro pendiente y su suscripción pendiente?')">
+                    <form action="{{ route('admin.tenants.payments.destroy', [$tenant, $payment]) }}" method="POST" data-confirm="¿Eliminar este registro pendiente y su suscripción pendiente?" data-confirm-danger>
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="text-rose-500 hover:text-rose-700 transition" title="Eliminar registro pendiente">
@@ -530,7 +530,7 @@
                 @elseif($payment->provider === 'stripe' && $payment->payment_method === 'stripe_checkout' && $payment->provider_payment_id && ($payment->status === 'pending' || ($payment->status === 'cancelled' && $payment->cancellation_reason === 'stripe_checkout_expired')))
                     <button type="button" @click="replacementPaymentId = {{ $payment->id }}" class="rounded-lg bg-amber-50 px-3 py-2 text-[10px] font-black uppercase text-amber-800 hover:bg-amber-100">Registrar por otro medio</button>
                 @elseif($payment->status === 'cancelled' && $payment->cancellation_reason !== 'replaced_by_manual_payment' && ! $payments->contains('replaces_tenant_payment_id', $payment->id))
-                    <form action="{{ route('admin.tenants.payments.destroy', [$tenant, $payment]) }}" method="POST" onsubmit="return confirm('¿Eliminar este registro de pago cancelado?')">
+                    <form action="{{ route('admin.tenants.payments.destroy', [$tenant, $payment]) }}" method="POST" data-confirm="¿Eliminar este registro de pago cancelado?" data-confirm-danger>
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="text-rose-500 hover:text-rose-700 transition" title="Eliminar registro cancelado">
@@ -952,12 +952,12 @@
                                             <form method="POST" action="{{ route('admin.tenants.users.resend-activation-code', [$tenant, $user]) }}">
                                                 @csrf
                                                 <button type="submit"
-                                                        class="px-3 py-2 rounded-xl bg-[#0F172A] text-white text-[9px] font-black uppercase tracking-widest hover:bg-slate-800 transition-colors not-italic">
+                                                        class="px-3 py-2 rounded-xl bg-[#0F172A] text-white text-[9px] font-black uppercase tracking-widest transition-colors not-italic theme-button-outline">
                                                     Reenviar codigo
                                                 </button>
                                             </form>
                                         @endif
-                                        <form method="POST" action="{{ route('admin.tenants.users.destroy', [$tenant, $user]) }}" onsubmit="return confirm('¿Eliminar este usuario del tenant? Esta accion no se puede deshacer.')">
+                                        <form method="POST" action="{{ route('admin.tenants.users.destroy', [$tenant, $user]) }}" data-confirm="¿Eliminar este usuario del tenant? Esta acción no se puede deshacer." data-confirm-danger>
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-slate-300 hover:text-red-500 transition-colors" title="Eliminar usuario">
@@ -1090,7 +1090,7 @@
                     </button>
                     <button type="submit" 
                             :disabled="loading"
-                            class="bg-[#0F172A] px-6 py-3.5 rounded-xl text-white font-black text-[10px] uppercase tracking-[0.2em] hover:bg-slate-800 shadow-lg shadow-slate-200 transition-all disabled:opacity-50">
+                            class="bg-[#0F172A] px-6 py-3.5 rounded-xl text-white font-black text-[10px] uppercase tracking-[0.2em] shadow-lg shadow-slate-200 transition-all disabled:opacity-50 theme-button-outline">
                         Registrar Usuario
                     </button>
                 </div>

@@ -1,16 +1,18 @@
 @extends('layouts.client')
 
+
 @section('title', $editingNote ? 'Editar Nota' : 'Agregar servicios a caballos')
 @section('contextual-tour', 'first-sale')
 
 @section('content')
 @php
+    $saleDarkMode = \App\Support\TenantThemePalettes::normalize(auth()->user()?->tenant?->theme_palette) === 'dark';
     $returnCustomerId = $prefilledCustomer['id'] ?? $editingNote?->customer_id;
     $returnUrl = $returnCustomerId
         ? route('client.customers.show', ['customer' => $returnCustomerId])
         : route('client.ventas.index');
 @endphp
-<div x-data="salesPOS()" x-init="initPOS()" class="-mt-6 px-6 pb-6 max-w-7xl mx-auto space-y-6">
+<div x-data="salesPOS()" x-init="initPOS()" class="sale-capture -mt-6 px-6 pb-6 max-w-7xl mx-auto space-y-6" data-theme-sync @if($saleDarkMode) data-theme-palette="dark" @endif>
     @if(session('monthly_capture_prompt'))
         <div x-show="showMonthlyCapturePrompt"
              x-cloak
@@ -148,7 +150,7 @@
                         <template x-if="selectedCustomer && selectedCustomer.animals.length > 0">
                             <div class="flex max-h-24 flex-wrap items-start gap-2 overflow-y-auto p-1">
                                 <template x-for="animal in selectedCustomer.animals" :key="animal.id">
-                                    <label class="inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full border px-3 py-1 transition-all"
+                                    <label class="sale-horse-option inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full border px-3 py-1 transition-all"
                                            :class="isAnimalSelected(animal.id) ? 'theme-border-primary theme-bg-primary-soft theme-text-heading' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'">
                                         <input type="checkbox" class="shrink-0 rounded border-slate-300 theme-text-primary theme-focus-ring-primary" :checked="isAnimalSelected(animal.id)" @change="toggleAnimal(animal.id)">
                                         <span class="min-w-0 break-words text-xs font-black" x-text="animal.name"></span>
@@ -203,7 +205,7 @@
                     <div class="overflow-x-auto border border-slate-100 rounded-2xl lg:max-h-[clamp(10rem,calc(100dvh_-_31rem),36rem)] lg:overflow-y-auto">
                         <table class="w-full text-left border-collapse">
                             <thead class="lg:sticky lg:top-0 lg:z-10">
-                                <tr class="theme-bg-primary border-b theme-border-primary">
+                                <tr class="sale-items-heading theme-bg-primary border-b theme-border-primary">
                                     <th class="px-4 py-3 text-[10px] font-black text-white uppercase tracking-widest">Concepto</th>
                                     <th class="px-4 py-3 text-[10px] font-black text-white uppercase tracking-widest w-20">Cant.</th>
                                     <th class="px-4 py-3 text-[10px] font-black text-white uppercase tracking-widest w-28">Precio U.</th>
@@ -247,7 +249,7 @@
 
                                         {{-- Botón Eliminar Fila --}}
                                         <td class="px-4 py-3 text-center">
-                                            <button type="button" @click="removeItem(index)" class="text-slate-400 hover:text-rose-600 font-bold transition-colors">
+                                            <button type="button" data-remove-draft-row aria-label="Retirar concepto" @click="removeItem(row, $event.currentTarget)" class="text-slate-400 hover:text-rose-600 font-bold transition-colors">
                                                 ✕
                                             </button>
                                         </td>
@@ -325,7 +327,7 @@
                 <span class="absolute left-4 text-xs font-black text-slate-400">$</span>
                 <input type="number" step="0.01" min="0" name="amount_received" x-model.number="amountReceived" :disabled="isStripeCardPayment()" class="w-full text-xs font-black theme-text-heading bg-white border border-slate-200 rounded-xl py-2.5 pr-4 pl-8 theme-input transition-colors disabled:bg-slate-100 disabled:text-slate-400">
             </div>
-            <p x-show="isStripeCardPayment()" x-cloak class="text-[11px] font-semibold text-[#635BFF] mt-2">El cobro con tarjeta se confirmara por Stripe. La nota quedara pendiente hasta recibir el pago.</p>
+            <p x-show="isStripeCardPayment()" x-cloak class="sale-stripe-notice text-[11px] font-semibold text-[#635BFF] mt-2">El cobro con tarjeta se confirmara por Stripe. La nota quedara pendiente hasta recibir el pago.</p>
         </div>
 
         {{-- Forma de Pago --}}
@@ -340,7 +342,7 @@
         </div>
 
         {{-- Alerta visual de Cambio a entregar si paga con más del total --}}
-        <div x-show="amountReceived > noteTotal" x-transition class="p-3 bg-teal-50 border border-teal-100 rounded-xl flex justify-between items-center">
+        <div x-show="amountReceived > noteTotal" x-transition class="sale-change p-3 bg-teal-50 border border-teal-100 rounded-xl flex justify-between items-center">
             <span class="text-[11px] font-bold text-teal-800">Cambio para el cliente:</span>
             <span class="text-xs font-black text-teal-900" x-text="'$' + (amountReceived - noteTotal).toFixed(2)"></span>
         </div>
@@ -563,7 +565,7 @@ function salesPOS() {
         },
 
         // Confirma el precio antes de permitir que el borrador avance al guardado.
-        confirmNewServicePrice(row) {
+        async confirmNewServicePrice(row) {
             if (!row.is_new_service || row.is_saving === true) {
                 return;
             }
@@ -576,8 +578,9 @@ function salesPOS() {
 
             row.price = price;
 
-            const accepted = window.confirm(
-                `El nuevo servicio "${row.name}" quedará con un precio de $${price.toFixed(2)}. ¿Está seguro?`
+            const accepted = await window.appDialogs.confirm(
+                `El nuevo servicio "${row.name}" quedará con un precio de $${price.toFixed(2)}.`,
+                { title: 'Confirmar precio', confirmLabel: 'Guardar servicio' }
             );
 
             if (!accepted) {
@@ -642,16 +645,21 @@ function salesPOS() {
             } catch (error) {
                 row.is_saving = false;
                 row.save_error = error.message;
-                window.alert(error.message);
+                window.appDialogs.alert(error.message);
             } finally {
                 this.isSavingNewService = this.basket.some(item => item.is_saving === true);
             }
         },
 
         // Eliminar fila de la nota
-        removeItem(index) {
-            this.basket.splice(index, 1);
-            this.calculateTotals();
+        removeItem(row, button) {
+            window.removeDraftRow(button, () => {
+                const index = this.basket.indexOf(row);
+                if (index === -1) return;
+
+                this.basket.splice(index, 1);
+                this.calculateTotals();
+            });
         },
 
         // Recalcular la suma de la nota al vuelo
@@ -801,6 +809,11 @@ function salesPOS() {
 
         // Limpieza de seguridad al procesar exitosamente la venta
         handleSubmit(event) {
+            if (event.currentTarget.dataset.removingDraftRow) {
+                event.preventDefault();
+                return;
+            }
+
             if (this.hasBlockingStock()) {
                 event.preventDefault();
                 return;
@@ -808,7 +821,7 @@ function salesPOS() {
 
             if (this.hasPendingCatalogItems()) {
                 event.preventDefault();
-                window.alert('Espera a que el nuevo servicio termine de guardarse en el catálogo.');
+                window.appDialogs.alert('Espera a que el nuevo servicio termine de guardarse en el catálogo.');
                 return;
             }
 
@@ -824,13 +837,18 @@ function salesPOS() {
             return this.isStripeCardPayment() ? 'Guardar nota y generar link Stripe' : 'Procesar y Guardar Nota';
         },
 
-        confirmClose(event) {
+        async confirmClose(event) {
             if (this.isSubmitting || (this.basket.length === 0 && this.selectedCustomer === null)) {
                 return;
             }
 
-            if (!confirm('Estas seguro que quieres cerrar la nota? Los cambios no guardados se perderan.')) {
-                event.preventDefault();
+            const returnUrl = event.currentTarget.href;
+            event.preventDefault();
+            if (await window.appDialogs.confirm('Se perderán los cambios sin guardar de esta nota.', {
+                title: '¿Cerrar la nota?',
+                confirmLabel: 'Salir de la nota',
+            })) {
+                window.location.assign(returnUrl);
             }
         }
     }

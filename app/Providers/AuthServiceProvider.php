@@ -25,6 +25,16 @@ class AuthServiceProvider extends ServiceProvider
     {
         $this->registerPolicies();
 
+        Gate::define('manage-tenant-appearance', function (User $user): bool {
+            $tenant = $user->tenant;
+
+            return $tenant !== null && (
+                $user->hasAnyRole(['admin', 'client-admin'])
+                || (int) $tenant->created_by === (int) $user->id
+                || strcasecmp((string) $tenant->email, (string) $user->email) === 0
+            );
+        });
+
         Gate::define('manage-appointment-configuration', function (User $user) {
             return $user->tenant_id && $user->hasAnyRole(['client-admin', 'admin']);
         });

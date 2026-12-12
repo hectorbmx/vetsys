@@ -1,14 +1,16 @@
 @extends('layouts.client')
 
+
 @section('content')
 @php
     $showCustomerKpiCards = \App\Support\TenantKpiVisibility::isVisible(auth()->user()?->tenant, \App\Support\TenantKpiVisibility::CUSTOMER_SHOW);
+    $customerDarkMode = \App\Support\TenantThemePalettes::normalize(auth()->user()?->tenant?->theme_palette) === 'dark';
 @endphp
 <div
     x-data="{
         tab: '{{ session('activeCustomerTab', request('tab', 'mascotas')) }}',
         hideCustomerKpis: false,
-        animalModalOpen: false,
+        animalModal: false,
         animalSearch: '',
         paymentEditOpen: false,
         paymentSaving: false,
@@ -85,27 +87,11 @@
         $assignedPatientsCount = $customer->finalUserPatientAssignments->whereNull('revoked_at')->count();
     @endphp
     @if($showCustomerKpiCards)
-    <div class="flex justify-end">
-        <div class="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white/80 p-1 shadow-sm">
-            <button
-                type="button"
-                @click="toggleCustomerKpis()"
-                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                :title="hideCustomerKpis ? 'Mostrar KPIs' : 'Ocultar KPIs'"
-                :aria-label="hideCustomerKpis ? 'Mostrar KPIs' : 'Ocultar KPIs'"
-            >
-                <span x-text="hideCustomerKpis ? '\u25A6' : '\u25A4'"></span>
-            </button>
-        </div>
-    </div>
-    @endif
-
-    @if($showCustomerKpiCards)
    {{-- KPIs dinamicos --}}
-    <div x-show="!hideCustomerKpis" x-cloak>
+    <div id="customer-kpis" data-theme-sync @if($customerDarkMode) data-theme-palette="dark" @endif x-show="!hideCustomerKpis" x-cloak>
         @if($usesMonthlyCutoffBilling)
             <div x-show="tab === 'mascotas'" class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="group bg-gradient-to-br from-indigo-600 to-violet-700 border border-indigo-700 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
+                <div class="customer-kpi group bg-gradient-to-br from-indigo-600 to-violet-700 border border-indigo-700 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
                     <div class="space-y-1">
                         <p class="text-[10px] font-black text-indigo-100 uppercase tracking-widest">Caballos registrados</p>
                         <div class="flex items-baseline gap-2">
@@ -117,7 +103,7 @@
                     <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-xl">&#9679;</div>
                 </div>
 
-                <div class="group bg-gradient-to-br from-emerald-500 to-teal-600 border border-emerald-600 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
+                <div class="customer-kpi group bg-gradient-to-br from-emerald-500 to-teal-600 border border-emerald-600 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
                     <div class="space-y-1">
                         <p class="text-[10px] font-black text-emerald-100 uppercase tracking-widest">Ultimo caballo atendido</p>
                         @if($lastHorseService)
@@ -133,7 +119,7 @@
                     <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-xl">&#10003;</div>
                 </div>
 
-                <div class="group bg-gradient-to-br from-slate-800 to-slate-950 border border-slate-900 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
+                <div class="customer-kpi group bg-gradient-to-br from-slate-800 to-slate-950 border border-slate-900 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
                     <div class="space-y-1">
                         <p class="text-[10px] font-black text-slate-200 uppercase tracking-widest">Servicios del mes</p>
                         <span class="block text-3xl font-black tracking-tight">{{ $monthlyHorseServicesCount }}</span>
@@ -144,7 +130,7 @@
             </div>
 
             <div x-show="tab === 'notas'" class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="group bg-gradient-to-br from-rose-500 to-red-600 border border-rose-600 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
+                <div class="customer-kpi group bg-gradient-to-br from-rose-500 to-red-600 border border-rose-600 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
                     <div class="space-y-1">
                         <p class="text-[10px] font-black text-rose-100 uppercase tracking-widest">Cargos acumulados</p>
                         <span class="block text-3xl font-black tracking-tight">${{ number_format($billingChargesTotal, 2) }}</span>
@@ -153,7 +139,7 @@
                     <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-xl">!</div>
                 </div>
 
-                <div class="group bg-gradient-to-br from-emerald-500 to-teal-600 border border-emerald-600 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
+                <div class="customer-kpi group bg-gradient-to-br from-emerald-500 to-teal-600 border border-emerald-600 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
                     <div class="space-y-1">
                         <p class="text-[10px] font-black text-emerald-100 uppercase tracking-widest">Cargos del mes</p>
                         <span class="block text-3xl font-black tracking-tight">${{ number_format($monthlyHorseServicesTotal, 2) }}</span>
@@ -162,7 +148,7 @@
                     <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-xl">&#36;</div>
                 </div>
 
-                <div class="group {{ $billingBalance > 0 ? 'bg-gradient-to-br from-rose-600 to-pink-700 border-rose-700' : 'bg-gradient-to-br from-slate-600 to-slate-800 border-slate-700' }} border rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
+                <div class="customer-kpi group {{ $billingBalance > 0 ? 'bg-gradient-to-br from-rose-600 to-pink-700 border-rose-700' : 'bg-gradient-to-br from-slate-600 to-slate-800 border-slate-700' }} border rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
                     <div class="space-y-1">
                         <p class="text-[10px] font-black text-white/80 uppercase tracking-widest">Balance actual</p>
                         <span class="block text-3xl font-black tracking-tight">${{ number_format($billingBalance, 2) }}</span>
@@ -173,7 +159,7 @@
             </div>
 
             <div x-show="tab === 'pagos'" class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="group bg-gradient-to-br from-emerald-500 to-teal-600 border border-emerald-600 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
+                <div class="customer-kpi group bg-gradient-to-br from-emerald-500 to-teal-600 border border-emerald-600 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
                     <div class="space-y-1">
                         <p class="text-[10px] font-black text-emerald-100 uppercase tracking-widest">Total abonado</p>
                         <span class="block text-3xl font-black tracking-tight">${{ number_format($billingPaymentsTotal, 2) }}</span>
@@ -182,7 +168,7 @@
                     <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-xl">&#36;</div>
                 </div>
 
-                <div class="group bg-gradient-to-br from-cyan-500 to-teal-600 border border-cyan-600 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
+                <div class="customer-kpi group bg-gradient-to-br from-cyan-500 to-teal-600 border border-cyan-600 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
                     <div class="space-y-1">
                         <p class="text-[10px] font-black text-cyan-100 uppercase tracking-widest">Abonos del mes</p>
                         <span class="block text-3xl font-black tracking-tight">${{ number_format($monthlyPaymentsTotal, 2) }}</span>
@@ -191,7 +177,7 @@
                     <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-xl">&#10003;</div>
                 </div>
 
-                <div class="group {{ $billingBalance > 0 ? 'bg-gradient-to-br from-rose-600 to-pink-700 border-rose-700' : 'bg-gradient-to-br from-slate-600 to-slate-800 border-slate-700' }} border rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
+                <div class="customer-kpi group {{ $billingBalance > 0 ? 'bg-gradient-to-br from-rose-600 to-pink-700 border-rose-700' : 'bg-gradient-to-br from-slate-600 to-slate-800 border-slate-700' }} border rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
                     <div class="space-y-1">
                         <p class="text-[10px] font-black text-white/80 uppercase tracking-widest">Balance actual</p>
                         <span class="block text-3xl font-black tracking-tight">${{ number_format($billingBalance, 2) }}</span>
@@ -202,7 +188,7 @@
             </div>
         @else
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="group bg-gradient-to-br from-rose-500 to-red-600 border border-rose-600 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
+                <div class="customer-kpi group bg-gradient-to-br from-rose-500 to-red-600 border border-rose-600 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
                     <div class="space-y-1">
                         <p class="text-[10px] font-black text-rose-100 uppercase tracking-widest">Adeudo General</p>
                         <span class="block text-3xl font-black tracking-tight">${{ number_format($customer->outstanding_balance, 2) }}</span>
@@ -211,7 +197,7 @@
                     <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-xl">!</div>
                 </div>
 
-                <div class="group bg-gradient-to-br from-emerald-500 to-teal-600 border border-emerald-600 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
+                <div class="customer-kpi group bg-gradient-to-br from-emerald-500 to-teal-600 border border-emerald-600 rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
                     <div class="space-y-1">
                         <p class="text-[10px] font-black text-emerald-100 uppercase tracking-widest">Ultimo Pago</p>
                         @php $lastPayment = $customer->payments->sortByDesc('created_at')->first(); @endphp
@@ -221,7 +207,7 @@
                     <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-xl">&#36;</div>
                 </div>
 
-                <div class="group bg-gradient-to-br from-indigo-600 to-violet-700 border-indigo-700 border rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
+                <div class="customer-kpi group bg-gradient-to-br from-indigo-600 to-violet-700 border-indigo-700 border rounded-[24px] p-6 shadow-xl flex items-center justify-between text-white">
                     <div class="space-y-1">
                         <p class="text-[10px] font-black text-indigo-100 uppercase tracking-widest">Caballos Registrados</p>
                         <span class="block text-3xl font-black tracking-tight">{{ $customer->animals->count() }}</span>
@@ -245,7 +231,7 @@
             x-transition:leave="transition ease-in duration-150"
             x-transition:leave-start="opacity-100"
             x-transition:leave-end="opacity-0"
-            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+            class="customer-finance fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" data-theme-sync @if($customerDarkMode) data-theme-palette="dark" @endif
             @keydown.escape.window="open = false"
             style="display: none"
         >
@@ -409,21 +395,36 @@
 
     {{-- CONTENIDO DE TABS --}}
     <div class="bg-white border border-slate-200 rounded-[24px] overflow-hidden">
-        <div class="border-b border-slate-100 bg-slate-50/50 p-5">
+        <div class="customer-surface border-b border-slate-100 bg-slate-50/50 p-5" data-theme-sync @if($customerDarkMode) data-theme-palette="dark" @endif>
             <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
                     <h1 class="text-2xl font-black theme-text-heading">CLIENTE: {{ $customer->full_name }}</h1>
-                    <p class="mt-1 text-xs font-bold uppercase tracking-widest {{ $billingBalance > 0 ? 'text-red-600' : 'text-slate-400' }}">
+                    <p class="mt-1 text-xs font-bold uppercase tracking-widest {{ $billingBalance > 0 ? 'customer-error text-red-600' : 'customer-muted text-slate-400' }}">
                         {{ $billingBalance < 0 ? 'Saldo a favor' : 'Saldo' }}: ${{ number_format(abs($billingBalance), 2) }}
                     </p>
                 </div>
-                <a href="{{ route('client.customers.index') }}"
-                   class="inline-flex items-center justify-center rounded-xl bg-slate-100 px-4 py-2 text-xs font-black text-slate-700 transition-all hover:bg-slate-200">
-                    &larr; Volver
-                </a>
+                <div class="flex shrink-0 items-center gap-2">
+                    @if($showCustomerKpiCards)
+                        <button
+                            type="button"
+                            @click="toggleCustomerKpis()"
+                            class="customer-control inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                            :title="hideCustomerKpis ? 'Mostrar KPIs' : 'Ocultar KPIs'"
+                            :aria-label="hideCustomerKpis ? 'Mostrar KPIs' : 'Ocultar KPIs'"
+                            aria-controls="customer-kpis"
+                            :aria-expanded="!hideCustomerKpis"
+                        >
+                            <span x-text="hideCustomerKpis ? '\u25A6' : '\u25A4'"></span>
+                        </button>
+                    @endif
+                    <a href="{{ route('client.customers.index') }}"
+                       class="customer-control inline-flex items-center justify-center rounded-xl bg-slate-100 px-4 py-2 text-xs font-black text-slate-700 transition-all hover:bg-slate-200">
+                        &larr; Volver
+                    </a>
+                </div>
             </div>
         </div>
-        <div class="border-b border-slate-100 bg-white p-4">
+        <div class="customer-surface customer-tabs border-b border-slate-100 bg-white p-4" data-theme-sync @if($customerDarkMode) data-theme-palette="dark" @endif>
             <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
                 <div class="flex flex-wrap gap-2">
                     @include('client.customers.partials.tabs-nav')
@@ -434,7 +435,7 @@
                         Agregar servicios
                     </a>
                     <button
-                        @click="animalModalOpen = true"
+                        @click="animalModal = true"
                         class="inline-flex items-center justify-center gap-2 px-4 py-2.5 theme-button-primary text-xs font-black rounded-xl transition-colors"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -468,7 +469,7 @@
         </div>
 
         {{-- TAB: NOTAS / CUENTAS --}}
-        <div x-show="tab === 'notas'" class="p-6">
+        <div x-show="tab === 'notas'" class="customer-finance customer-finance-panel p-6" data-theme-sync @if($customerDarkMode) data-theme-palette="dark" @endif>
             @if($usesMonthlyCutoffBilling)
             <div class="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                 <div>
@@ -489,22 +490,19 @@
             <table class="w-full min-w-[980px] table-fixed text-center">
                 <thead>
                     <tr class="theme-surface-dark text-[10px] text-white uppercase tracking-widest">
-                        <th class="px-6 py-4 font-black text-center">Fecha registro</th>
                         <th class="px-6 py-4 font-black text-center">Costo</th>
                         <th class="px-6 py-4 font-black text-center">Servicios</th>
                         <th class="px-6 py-4 font-black text-center">Desde</th>
                         <th class="px-6 py-4 font-black text-center">Hasta</th>
                         {{-- <th class="px-6 py-4 font-black text-center">Pagos del mes</th> --}}
                         {{-- Saldo final y estado se omiten aqui para evitar confundir balance del corte con saldo global del cliente. --}}
+                        <th class="px-6 py-4 font-black text-center">Fecha de registro</th>
                         <th class="px-6 py-4 font-black text-center">Acciones</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($customer->statements as $statement)
                         <tr class="odd:bg-white even:bg-slate-50/70 hover:bg-slate-100/70 transition-colors">
-                            <td class="px-6 py-4 text-center text-xs font-bold text-slate-500">
-                                {{ $statement->created_at?->format('d/m/Y') ?? '--' }}
-                            </td>
                             <td class="px-6 py-4 text-center text-xs font-black theme-text-heading">${{ number_format((float) $statement->period_charges, 2) }}</td>
                             <td class="px-6 py-4 text-center text-xs font-black theme-text-heading">{{ number_format((int) ($statement->services_count ?? 0)) }}</td>
                             <td class="px-6 py-4 text-center text-xs font-bold theme-text-heading">
@@ -519,6 +517,15 @@
                                 {{ $statement->period_end?->format('d/m/Y') ?? '--' }}
                             </td>
                             {{-- <td class="px-6 py-4 text-center text-xs font-black text-emerald-600">${{ number_format((float) $statement->period_payments, 2) }}</td> --}}
+                            <td class="px-6 py-4 text-center text-xs font-bold text-slate-500">
+                                @if($statement->created_at)
+                                    <time datetime="{{ $statement->created_at->toIso8601String() }}">
+                                        {{ $statement->created_at->format('d') }} {{ ucfirst(rtrim($statement->created_at->copy()->locale('es_MX')->translatedFormat('M'), '.')) }} {{ $statement->created_at->format('Y') }}
+                                    </time>
+                                @else
+                                    --
+                                @endif
+                            </td>
                             <td class="px-6 py-4 text-center">
                                 <div class="flex flex-wrap items-center justify-center gap-2">
                                     <a href="{{ route('client.customers.statements.show', [$customer, $statement]) }}"
@@ -624,8 +631,7 @@
                                            class="inline-flex items-center justify-center rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-amber-700 transition-all hover:bg-amber-100">
                                             Editar
                                         </a>
-                                        {{-- <form action="{{ route('client.ventas.destroy', $note) }}" method="POST" class="inline" onsubmit="return confirm('Eliminar esta nota? Esta accion no se puede deshacer.');"> --}}
-                                        <form action="{{ route('client.ventas.destroy', ['note' => $note, 'redirect_to_customer' => $note->customer_id]) }}" method="POST" class="inline" onsubmit="return confirm('Eliminar esta nota? Esta accion no se puede deshacer.');">    
+                                        <form action="{{ route('client.ventas.destroy', ['note' => $note, 'redirect_to_customer' => $note->customer_id]) }}" method="POST" class="inline" data-confirm="¿Eliminar esta nota? Esta acción no se puede deshacer." data-confirm-danger>
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="inline-flex items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-rose-700 transition-all hover:bg-rose-100">
@@ -684,186 +690,12 @@
         </div>
 
         {{-- TAB: MASCOTAS --}}
-<div x-show="tab === 'mascotas'" class="p-6">
+<div x-show="tab === 'mascotas'">
   <div>
-    {{-- MODAL: AGREGAR MASCOTA --}}
-    <div 
-        x-show="animalModalOpen"
-        x-cloak
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
-        @keydown.escape.window="animalModalOpen = false"
-    >
-        <div
-            class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden"
-            @click.outside="animalModalOpen = false"
-        >
-            {{-- Header --}}
-            <div class="flex items-center justify-between bg-slate-700 px-6 py-4 text-white">
-                <h3 class="text-sm font-black">Nuevo Caballo</h3>
-                <button type="button" aria-label="Cerrar" @click="animalModalOpen = false" class="text-slate-200 hover:text-white transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
-
-            {{-- Formulario --}}
-            <form action="{{ route('client.animals.store') }}" method="POST" class="px-6 py-5 space-y-4">
-                @csrf
-                <input type="hidden" name="customer_id" value="{{ $customer->id }}">
-                <input type="hidden" name="redirect_to" value="{{ route('client.customers.show', $customer) }}">
-
-                {{-- Nombre + Tipo --}}
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest mb-1">Nombre *</label>
-                        <input
-                            type="text"
-                            name="name"
-                            required
-                            placeholder="Ej. Firulais"
-                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold theme-text-heading focus:outline-none focus:ring-2 theme-focus-ring-primary"
-                        >
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest mb-1">Especie *</label>
-                        @php
-                            $defaultAnimalTypeId = old('animal_type_id', optional($animalTypes->first())->id);
-                        @endphp
-                        <select
-                            name="animal_type_id"
-                            required
-                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold theme-text-heading focus:outline-none focus:ring-2 theme-focus-ring-primary"
-                        >
-                            <option value="" {{ blank($defaultAnimalTypeId) ? 'selected' : '' }}>Seleccionar...</option>
-                            @foreach($animalTypes as $type)
-                                <option value="{{ $type->id }}" {{ (string) $defaultAnimalTypeId === (string) $type->id ? 'selected' : '' }}>{{ $type->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                {{-- Sexo + Fecha nacimiento --}}
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest mb-1">Sexo *</label>
-                        <select
-                            name="sex"
-                            required
-                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold theme-text-heading focus:outline-none focus:ring-2 theme-focus-ring-primary"
-                        >
-                            <option value="">Seleccionar...</option>
-                            <option value="male">Macho</option>
-                            <option value="female">Hembra</option>
-                            <option value="unknown">Desconocido</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest mb-1">Fecha de nacimiento</label>
-                        <input
-                            type="date"
-                            name="birthdate"
-                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold theme-text-heading focus:outline-none focus:ring-2 theme-focus-ring-primary"
-                        >
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest mb-1">Club</label>
-                    <select
-                        name="club_id"
-                        class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold theme-text-heading focus:outline-none focus:ring-2 theme-focus-ring-primary"
-                    >
-                        <option value="">Sin club</option>
-                        @foreach($clubs as $club)
-                            <option value="{{ $club->id }}">{{ $club->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                {{-- Color + Peso --}}
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest mb-1">Color</label>
-                        <input
-                            type="text"
-                            name="color"
-                            placeholder="Ej. Cafe con blanco"
-                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold theme-text-heading focus:outline-none focus:ring-2 theme-focus-ring-primary"
-                        >
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest mb-1">Peso (kg)</label>
-                        <input
-                            type="number"
-                            name="weight"
-                            step="0.01"
-                            min="0"
-                            placeholder="Ej. 4.50"
-                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold theme-text-heading focus:outline-none focus:ring-2 theme-focus-ring-primary"
-                        >
-                    </div>
-                </div>
-
-                {{-- Microchip --}}
-                <div>
-                    <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest mb-1">Microchip</label>
-                    <input
-                        type="text"
-                        name="microchip"
-                        inputmode="numeric"
-                        pattern="[0-9]{15}"
-                        maxlength="15"
-                        placeholder="15 digitos numericos"
-                        class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold theme-text-heading focus:outline-none focus:ring-2 theme-focus-ring-primary"
-                    >
-                    <p class="mt-1 text-[10px] font-semibold text-slate-400">Solo se aceptan 15 numeros.</p>
-                </div>
-
-                {{-- Notas clinicas + alergias --}}
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div>
-                        <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest mb-1">Notas clinicas</label>
-                        <textarea
-                            name="notes"
-                            rows="3"
-                            placeholder="Ej. Comportamiento nervioso, indicaciones generales..."
-                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold theme-text-heading focus:outline-none focus:ring-2 theme-focus-ring-primary resize-none"
-                        ></textarea>
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest mb-1">Alergias</label>
-                        <textarea
-                            name="allergies"
-                            rows="3"
-                            placeholder="Ej. Penicilina, pollo, anestesia..."
-                            class="w-full rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2 text-sm font-semibold theme-text-heading focus:outline-none focus:ring-2 focus:ring-amber-100 resize-none"
-                        ></textarea>
-                    </div>
-                </div>
-
-                {{-- Actions --}}
-                <div class="flex justify-end gap-3 pt-2">
-                    <button
-                        type="button"
-                        @click="animalModalOpen = false"
-                        class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 transition-colors"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        type="submit"
-                        class="px-5 py-2 theme-button-primary text-xs font-black rounded-xl transition-colors"
-                    >
-                        Guardar Caballo
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
+    @include('client.animals.partials.create-modal', ['fixedCustomer' => $customer])
 
     {{-- CONTENIDO DEL TAB --}}
-    <div>
+    <div class="customer-horses p-6" data-theme-sync @if($customerDarkMode) data-theme-palette="dark" @endif>
         {{-- Tabla de mascotas --}}
         <div class="overflow-x-auto">
             <table class="w-full text-left">
@@ -877,7 +709,7 @@
                                     x-model.debounce.150ms="animalSearch"
                                     placeholder="Buscar caballo..."
                                     aria-label="Buscar caballo"
-                                    class="w-full rounded-lg border border-white/10 bg-white py-2 pl-8 pr-8 text-[10px] font-bold text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all focus:border-white focus:ring-2 focus:ring-white/20"
+                                    class="customer-field w-full rounded-lg border border-white/10 bg-white py-2 pl-8 pr-8 text-[10px] font-bold text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all focus:border-white focus:ring-2 focus:ring-white/20"
                                 >
                                 <button
                                     type="button"
@@ -931,7 +763,7 @@
                         <tr
                             x-show="animalSearch.trim() === '' || $el.dataset.search.includes(animalSearch.toLowerCase())"
                             data-search="{{ $animalSearchText }}"
-                            class="bg-white hover:bg-slate-50/70 transition-colors"
+                            class="customer-horse-row bg-white theme-table-row transition-colors"
                         >
                        <td class="px-4 py-4 border-l-4 theme-border-primary">
                             <a href="{{ route('client.animals.edit', ['animal' => $animal, 'tab' => 'historial']) }}" class="group block min-w-0 transition-all">
@@ -947,7 +779,7 @@
                                         <span class="block text-sm font-black theme-text-heading leading-tight transition-colors group-hover:text-[var(--theme-primary)] group-hover:underline decoration-2">
                                             {{ $animal->name }}
                                         </span>
-                                        <span class="mt-1 inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-slate-500 transition-colors group-hover:bg-slate-200">
+                                        <span class="customer-muted-badge mt-1 inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-slate-500 transition-colors group-hover:bg-slate-200">
                                             Caballo
                                         </span>
                                     </div>
@@ -959,7 +791,7 @@
                                 <a href="{{ route('client.animals.edit', ['animal' => $animal, 'tab' => 'historial']) }}"
                                    title="Ver historial de servicios"
                                    aria-label="Ver historial de servicios de {{ $animal->name }}"
-                                   class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-base text-slate-500 shadow-sm transition-all hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700">
+                                   class="customer-control inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-base text-slate-500 shadow-sm transition-all hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700">
                                     &#128203;
                                 </a>
                             </td>
@@ -967,17 +799,17 @@
                                 <a href="{{ route('client.animals.edit', ['animal' => $animal, 'tab' => 'vacunacion']) }}"
                                    title="Ver cartas de vacunacion"
                                    aria-label="Ver cartas de vacunacion de {{ $animal->name }}"
-                                   class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-base text-slate-500 shadow-sm transition-all hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700">
+                                   class="customer-control inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-base text-slate-500 shadow-sm transition-all hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700">
                                     &#128137;
                                 </a>
                             </td>
                             <td class="px-4 py-4">
-                                <span class="text-xs font-medium text-slate-600">
+                                <span class="customer-text text-xs font-medium text-slate-600">
                                     {{ $animal->sex === 'male' ? 'Macho' : ($animal->sex === 'female' ? 'Hembra' : 'N/A') }}
                                 </span>
                             </td>
                             <td class="px-4 py-4">
-                                <span class="text-xs font-medium text-slate-600">
+                                <span class="customer-text text-xs font-medium text-slate-600">
                                     {{ $animal->birthdate ? \Carbon\Carbon::parse($animal->birthdate)->age . ' anos' : 'N/A' }}
                                 </span>
                             </td>
@@ -985,45 +817,38 @@
                                 @if($animal->club)
                                     <a href="{{ route('client.clubes.edit', ['clube' => $animal->club, 'tab' => 'miembros']) }}"
                                        title="Ver miembros del club"
-                                       class="inline-flex text-[9px] font-black uppercase tracking-widest theme-text-primary bg-teal-50 px-2.5 py-1 rounded-full transition-all hover:bg-teal-100 hover:shadow-sm">
+                                       class="inline-flex text-[9px] font-black uppercase tracking-widest customer-club theme-text-primary bg-teal-50 px-2.5 py-1 rounded-full transition-all hover:bg-teal-100 hover:shadow-sm">
                                         {{ $animal->club->name }}
                                     </a>
                                 @else
-                                    <span class="text-[10px] text-slate-400 font-bold uppercase">Sin club</span>
+                                    <span class="customer-muted text-[10px] text-slate-400 font-bold uppercase">Sin club</span>
                                 @endif
                             </td>
                             <td class="px-4 py-4 text-center">
                                 @if(filled($animal->allergies))
                                     <span
                                         title="{{ $animal->allergies }}"
-                                        class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-base text-amber-600 shadow-sm"
+                                        class="customer-warning inline-flex h-9 w-9 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-base text-amber-600 shadow-sm"
                                         aria-label="Alergias: {{ $animal->allergies }}"
                                     >
                                         &#9888;
                                     </span>
                                 @else
-                                    <span title="Sin alergias registradas" class="text-[10px] font-black uppercase tracking-widest text-slate-300">N/A</span>
+                                    <span title="Sin alergias registradas" class="customer-muted text-[10px] font-black uppercase tracking-widest text-slate-300">N/A</span>
                                 @endif
                             </td>
                             <td class="px-4 py-4">
                                 <form action="{{ route('client.animals.toggle', $animal->id) }}" method="POST">
                                     @csrf
                                     @method('PATCH')
-                                    <button type="submit" class="flex items-center gap-2 group focus:outline-none">
-                                        <div class="w-8 h-5 flex items-center p-1 rounded-full transition-colors duration-300 {{ $animal->status === 'active' ? 'bg-emerald-500' : 'bg-slate-300' }}">
-                                            <div class="w-3 h-3 bg-white rounded-full shadow-sm transition-transform duration-300 transform {{ $animal->status === 'active' ? 'translate-x-3' : 'translate-x-0' }}"></div>
-                                        </div>
-                                        <span class="text-[9px] font-black uppercase tracking-widest {{ $animal->status === 'active' ? 'text-emerald-600' : 'text-slate-400' }}">
-                                            {{ $animal->status === 'active' ? 'Activo' : 'Inactivo' }}
-                                        </span>
-                                    </button>
+                                    @include('client.partials.table-status-switch', ['isActive' => $animal->status === 'active', 'statusName' => 'Estado de ' . $animal->name])
                                 </form>
                             </td>
                             <td class="px-4 py-4 text-right">
                                 <div class="flex items-center justify-end gap-2">
                                     <button type="button"
                                             @click="openShare = openShare === {{ $animal->id }} ? null : {{ $animal->id }}"
-                                            :class="openShare === {{ $animal->id }} ? 'theme-bg-primary-soft theme-text-primary-strong theme-border-primary-soft' : 'bg-white text-slate-500 border-slate-200'"
+                                            :class="openShare === {{ $animal->id }} ? 'theme-bg-primary-soft theme-text-primary-strong theme-border-primary-soft' : 'customer-control bg-white text-slate-500 border-slate-200'"
                                             class="inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-1.5 text-[9px] font-black uppercase tracking-widest transition-all hover:bg-slate-50">
                                         App/Web
                                         <span class="text-[10px]" x-text="openShare === {{ $animal->id }} ? '-' : '+'"></span>
@@ -1034,9 +859,9 @@
                                 </div>
                             </td>
                         </tr>
-                        <tr x-show="openShare === {{ $animal->id }}" x-cloak class="bg-slate-50/80">
+                        <tr x-show="openShare === {{ $animal->id }}" x-cloak class="customer-share-row bg-slate-50/80">
                             <td colspan="9" class="px-4 py-4">
-                                <form action="{{ route('client.customers.portal-animals.update', $customer) }}" method="POST" class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                                <form action="{{ route('client.customers.portal-animals.update', $customer) }}" method="POST" class="customer-surface space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                                     @csrf
                                     @method('PATCH')
                                     <input type="hidden" name="animal_id" value="{{ $animal->id }}">
@@ -1045,22 +870,22 @@
                                         <div>
                                             <label class="inline-flex items-center gap-3 cursor-pointer">
                                                 <input type="checkbox" name="is_shared" value="1" @checked($isShared) class="rounded border-slate-300 theme-text-primary theme-focus-ring-primary">
-                                                <span class="text-[10px] font-black uppercase tracking-widest {{ $isShared ? 'text-indigo-600' : 'text-slate-400' }}">
+                                                <span class="text-[10px] font-black uppercase tracking-widest {{ $isShared ? 'customer-success text-indigo-600' : 'customer-muted text-slate-400' }}">
                                                     Compartir en app/web
                                                 </span>
                                             </label>
-                                            <p class="mt-1 text-[10px] font-semibold text-slate-400">Define que secciones vera este cliente para {{ $animal->name }}.</p>
+                                            <p class="customer-muted mt-1 text-[10px] font-semibold text-slate-400">Define que secciones vera este cliente para {{ $animal->name }}.</p>
                                         </div>
 
-                                        <button type="submit" class="self-start lg:self-auto inline-flex items-center justify-center px-4 py-2 rounded-xl bg-white border border-slate-200 theme-text-heading text-[10px] font-black uppercase tracking-widest hover:bg-slate-100">
+                                        <button type="submit" class="customer-control self-start lg:self-auto inline-flex items-center justify-center px-4 py-2 rounded-xl bg-white border border-slate-200 theme-text-heading text-[10px] font-black uppercase tracking-widest hover:bg-slate-100">
                                             Guardar visibilidad
                                         </button>
                                     </div>
 
                                     <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-2">
                                         @foreach($portalSectionOptions as $field => $label)
-                                            <label class="flex items-center justify-between gap-2 rounded-xl bg-white border border-slate-100 px-3 py-2">
-                                                <span class="text-[10px] font-bold text-slate-500">{{ $label }}</span>
+                                            <label class="customer-control flex items-center justify-between gap-2 rounded-xl bg-white border border-slate-100 px-3 py-2">
+                                                <span class="customer-muted text-[10px] font-bold text-slate-500">{{ $label }}</span>
                                                 <input type="checkbox" name="{{ $field }}" value="1" @checked(optional($animalVisibility)->{$field}) class="rounded border-slate-300 theme-text-primary theme-focus-ring-primary">
                                             </label>
                                         @endforeach
@@ -1070,7 +895,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="py-10 text-center text-xs font-semibold text-slate-400">
+                            <td colspan="9" class="customer-muted py-10 text-center text-xs font-semibold text-slate-400">
                                 No hay mascotas registradas para este cliente.
                             </td>
                         </tr>
@@ -1082,7 +907,7 @@
 </div>
 </div>
         {{-- TAB: PAGOS --}}
-        <div x-show="tab === 'pagos'" class="p-6">
+        <div x-show="tab === 'pagos'" class="customer-finance customer-finance-panel p-6" data-theme-sync @if($customerDarkMode) data-theme-palette="dark" @endif>
             <table class="w-full text-left">
                 <thead>
                     <tr class="theme-surface-dark text-[10px] text-white uppercase tracking-widest">
@@ -1323,7 +1148,7 @@
     </div>
 
     @if(!$usesMonthlyCutoffBilling)
-        <div x-show="paymentEditOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 px-4 py-6" @keydown.escape.window="closePaymentEdit()">
+        <div x-show="paymentEditOpen" x-cloak class="customer-finance fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 px-4 py-6" data-theme-sync @if($customerDarkMode) data-theme-palette="dark" @endif @keydown.escape.window="closePaymentEdit()">
             <div class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-[28px] bg-white shadow-2xl">
                 <form :action="paymentEdit.action" method="POST" @submit="beginPaymentSave($event, 'Guardando cambios del pago...')">
                     @csrf
@@ -1388,7 +1213,7 @@
         </div>
     @endif
 
-    <div x-show="paymentSaving" x-cloak class="fixed inset-0 z-[90] grid place-items-center theme-overlay backdrop-blur-md" role="status" aria-live="polite">
+    <div x-show="paymentSaving" x-cloak class="customer-finance fixed inset-0 z-[90] grid place-items-center theme-overlay backdrop-blur-md" data-theme-sync @if($customerDarkMode) data-theme-palette="dark" @endif role="status" aria-live="polite">
         <div class="rounded-3xl bg-white px-10 py-8 text-center shadow-2xl">
             <div class="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-teal-500"></div>
             <p class="mt-4 text-sm font-black theme-text-heading" x-text="paymentSavingText"></p>

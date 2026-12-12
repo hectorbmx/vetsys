@@ -167,7 +167,7 @@
                                 <form method="POST" action="{{ route('admin.tenants.users.resend-activation-code', [$tenant, $user]) }}">
                                     @csrf
                                     <button type="submit"
-                                            class="px-3 py-2 rounded-xl bg-[#0F172A] text-white text-[9px] font-black uppercase tracking-widest hover:bg-slate-800 transition-colors">
+                                            class="px-3 py-2 rounded-xl bg-[#0F172A] text-white text-[9px] font-black uppercase tracking-widest transition-colors theme-button-outline">
                                         Reenviar codigo
                                     </button>
                                 </form>

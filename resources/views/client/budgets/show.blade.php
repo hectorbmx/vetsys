@@ -64,7 +64,8 @@
             </a>
             <form action="{{ route('client.budgets.destroy', $budget) }}"
                   method="POST"
-                  @submit="if (!confirm('Eliminar este presupuesto? Esta accion no se puede deshacer.')) { $event.preventDefault(); return; } deletingItem = true">
+                  data-confirm="¿Eliminar este presupuesto? Esta acción no se puede deshacer." data-confirm-danger
+                  @submit="deletingItem = true">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 transition-colors hover:bg-rose-100 hover:text-rose-700" title="Eliminar presupuesto">
@@ -201,7 +202,8 @@
                                         <td class="px-4 py-3 text-center">
                                             <form action="{{ route('client.budgets.items.destroy', [$budget, $item]) }}"
                                                   method="POST"
-                                                  @submit="if (!confirm('Eliminar esta partida del presupuesto?')) { $event.preventDefault(); return; } deletingItem = true">
+                                                  data-confirm="¿Eliminar esta partida del presupuesto?" data-confirm-danger
+                                                  @submit="deletingItem = true">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="text-lg font-black leading-none text-rose-500 hover:text-rose-700" title="Eliminar partida">&times;</button>
@@ -296,7 +298,7 @@ function budgetShowEditor() {
                     window.location.reload();
                 })
                 .catch(() => {
-                    alert('No se pudo agregar el servicio al presupuesto.');
+                    window.appDialogs.alert('No se pudo agregar el servicio al presupuesto.');
                 });
         },
 
@@ -335,7 +337,7 @@ function budgetShowEditor() {
                     this.showToast('Precio guardado');
                 })
                 .catch(() => {
-                    alert('No se pudo guardar el precio del presupuesto.');
+                    window.appDialogs.alert('No se pudo guardar el precio del presupuesto.');
                 });
         },
     };

@@ -47,7 +47,7 @@
         <button type="submit" name="intent" value="draft" class="rounded-xl border border-slate-200 bg-white px-5 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-slate-600 hover:bg-slate-50">
             Guardar borrador
         </button>
-        <button type="submit" name="intent" value="finalize" onclick="return confirm('Finalizar el reporte? Despues no podra editarse.')" class="rounded-xl theme-button-primary px-5 py-3 text-[10px] font-black uppercase tracking-[0.2em]">
+        <button type="submit" name="intent" value="finalize" data-confirm="¿Finalizar el reporte? Después no podrá editarse." data-confirm-title="Finalizar reporte" data-confirm-label="Finalizar" class="rounded-xl theme-button-primary px-5 py-3 text-[10px] font-black uppercase tracking-[0.2em]">
             Finalizar y generar PDF
         </button>
     </div>
@@ -60,6 +60,7 @@
             .ql-toolbar.ql-snow { border-color: #e2e8f0; border-radius: 0.75rem 0.75rem 0 0; }
             .ql-container.ql-snow { border-color: #e2e8f0; border-radius: 0 0 0.75rem 0.75rem; font-family: inherit; font-size: 0.875rem; }
             .ql-editor { min-height: 280px; }
+            [data-theme-palette="dark"] [data-report-form] .ql-editor.ql-blank::before { color: #cbd5e1; }
         </style>
     @endpush
     @push('scripts')

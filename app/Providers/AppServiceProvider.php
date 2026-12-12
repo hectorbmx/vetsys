@@ -27,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        View::composer('layouts.client', function ($view) {
+        View::composer('client.partials.notification-menu', function ($view) {
             $user = auth()->user();
 
             if (! $user || ! $user->tenant_id) {

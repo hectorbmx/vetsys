@@ -109,7 +109,7 @@
                 </div>
 
                 <div class="flex justify-end pt-4">
-                    <button type="submit" class="theme-surface-dark px-8 py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] hover:bg-slate-800 transition-all shadow-lg shadow-slate-100">
+                    <button type="submit" class="theme-surface-dark px-8 py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] transition-all shadow-lg shadow-slate-100 theme-button-outline">
                         Guardar cambios
                     </button>
                 </div>
@@ -208,7 +208,7 @@
                     </div>
 
                     <div class="flex justify-end pt-4">
-                        <button type="submit" class="theme-surface-dark px-8 py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] hover:bg-slate-800 transition-all">
+                        <button type="submit" class="theme-surface-dark px-8 py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] transition-all theme-button-outline">
                             Actualizar miembros
                         </button>
                     </div>
@@ -274,7 +274,7 @@
                                                 <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
                                             </svg>
                                         </a>
-                                        <form action="{{ route('client.clubes.services.destroy', [$club, $clubNote]) }}" method="POST" onsubmit="return confirm('Eliminar esta nota de club? Esta accion revertira inventario asociado y no se puede deshacer.');" class="inline-flex">
+                                        <form action="{{ route('client.clubes.services.destroy', [$club, $clubNote]) }}" method="POST" data-confirm="¿Eliminar esta nota de club? Esta acción revertirá inventario asociado y no se puede deshacer." data-confirm-danger class="inline-flex">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit"
@@ -365,7 +365,7 @@
                                                 <circle cx="12" cy="12" r="2.5" />
                                             </svg>
                                         </a>
-                                        <form action="{{ route('client.clubes.coggins.destroy', [$club, $coggin]) }}" method="POST" onsubmit="return confirm('¿Eliminar este archivo?')">
+                                        <form action="{{ route('client.clubes.coggins.destroy', [$club, $coggin]) }}" method="POST" data-confirm="¿Eliminar este archivo?" data-confirm-danger>
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-500 text-[9px] font-black uppercase tracking-widest hover:bg-rose-100 transition-all">

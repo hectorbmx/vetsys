@@ -51,7 +51,7 @@
                         @endphp
                         <tr class="hover:bg-slate-50/50 transition-colors">
                             <td class="px-6 py-4">
-                                <p class="text-xs font-black theme-text-heading">{{ $item->name }}</p>
+                                <a href="{{ route('client.servicios.show', $item) }}" class="text-xs font-black theme-text-heading theme-table-detail-link transition-colors">{{ $item->name }}</a>
                                 <p class="text-[10px] text-slate-400 font-mono mt-1">{{ $item->sku }}</p>
                             </td>
                             <td class="px-6 py-4">

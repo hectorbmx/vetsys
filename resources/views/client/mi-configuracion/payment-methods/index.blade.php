@@ -50,7 +50,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse(auth()->user()->tenant->paymentMethods as $method)
-                        <tr class="hover:bg-slate-50/50 transition-colors">
+                        <tr class="theme-table-row transition-colors">
                             <td class="px-6 py-4">
                                 <div class="flex items-center gap-3">
                                     <div class="w-8 h-8 rounded-lg bg-teal-50 theme-text-primary flex items-center justify-center font-black text-xs">

@@ -83,7 +83,8 @@
     @endif
 
     {{-- TABLA HISTÓRICA --}}
-    <div class="bg-white border border-slate-200 rounded-[24px] shadow-sm overflow-hidden">
+    @fragment('live-table-search')
+    <div x-data="liveTableSearch(@js(request('q', '')))" class="bg-white border border-slate-200 rounded-[24px] shadow-sm overflow-hidden">
         <div class="p-5 border-b border-slate-100 bg-slate-50/50 space-y-3">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -94,11 +95,9 @@
                         {{ $usesMonthlyCutoffBilling ? 'Consulta los servicios realizados que alimentan las cuentas mensuales.' : 'Monitorea los folios emitidos, estados de cuenta de clientes y cuentas por cobrar.' }}
                     </p>
                 </div>
-                <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-end">
+                <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-end">
                     <form method="GET" action="{{ route('client.ventas.index') }}" class="flex items-center gap-2">
-                        @if(request()->filled('q'))
-                            <input type="hidden" name="q" value="{{ request('q') }}">
-                        @endif
+                        <input type="hidden" name="q" :value="appliedQuery" value="{{ request('q') }}">
                         <label for="sales-per-page" class="text-[10px] font-black uppercase tracking-widest text-slate-400">Mostrar</label>
                         <select id="sales-per-page" name="per_page" onchange="this.form.submit()" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold theme-text-heading outline-none theme-input">
                             @foreach([15, 30, 50, 100] as $option)
@@ -107,28 +106,31 @@
                         </select>
                         <span class="text-[10px] font-bold text-slate-400">filas</span>
                     </form>
-                    <a href="{{ route('client.ventas.create') }}" class="inline-flex items-center justify-center gap-2 theme-surface-dark px-5 py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow-lg theme-shadow-primary hover:shadow-xl hover:-translate-y-0.5 theme-hover-bg-primary transition-all duration-300 whitespace-nowrap">
-                        <span class="flex items-center justify-center w-4 h-4 rounded-full theme-bg-primary text-white text-xs font-black">+</span>
-                        Nueva Nota de Venta
-                    </a>
+                    <div class="flex w-full flex-col gap-2 sm:w-auto">
+                        <a href="{{ route('client.ventas.create') }}" class="inline-flex items-center justify-center gap-2 theme-surface-dark px-5 py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow-lg theme-shadow-primary hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 whitespace-nowrap theme-button-outline">
+                            <span class="flex items-center justify-center w-4 h-4 rounded-full theme-bg-primary text-white text-xs font-black">+</span>
+                            Nueva Nota de Venta
+                        </a>
+                        <form method="GET" action="{{ route('client.ventas.index') }}" role="search" x-ref="liveSearchForm" @submit.prevent="queueSearch($refs.liveSearchInput.value, true)" class="relative">
+                            <input type="hidden" name="per_page" value="{{ $perPage }}">
+                            <button type="submit" aria-label="Buscar" class="absolute inset-y-0 left-0 flex items-center px-3 text-[10px] theme-focus-primary">🔍</button>
+                            <input type="text" name="q" x-ref="liveSearchInput" @input="queueSearch($event.target.value)" value="{{ request('q') }}"
+                                   placeholder="{{ $usesMonthlyCutoffBilling ? 'Buscar servicio...' : 'Buscar folio...' }}"
+                                   aria-label="{{ $usesMonthlyCutoffBilling ? 'Buscar servicio' : 'Buscar folio' }}"
+                                   class="w-full rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-8 text-xs font-bold theme-text-heading placeholder-slate-400 theme-input">
+                            <button type="button" x-show="typedQuery !== ''" x-cloak @click="clearSearch()" aria-label="Limpiar búsqueda" class="absolute inset-y-0 right-0 flex items-center pr-3 text-xs font-black text-slate-400 hover:text-rose-500">x</button>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>
-        <div class="overflow-x-auto">
+        <p x-show="searchMessage" x-text="searchMessage" x-cloak role="status" class="px-5 py-2 text-xs font-semibold text-slate-500"></p>
+        <div class="overflow-x-auto" :aria-busy="searchLoading">
             <table class="w-full text-left border-collapse">
                 @if($usesMonthlyCutoffBilling)
                     <thead>
                         <tr class="border-b border-slate-100 theme-surface-dark">
-                            <th class="px-6 py-3 text-[10px] font-black text-white uppercase tracking-widest">
-                                <form method="GET" action="{{ route('client.ventas.index') }}" class="relative w-full max-w-xs">
-                                    <input type="hidden" name="per_page" value="{{ $perPage }}">
-                                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 text-[10px]">🔍</span>
-                                    <input type="text" name="q" value="{{ request('q') }}" placeholder="Buscar servicio..." aria-label="Buscar venta" class="w-full rounded-lg border border-white/10 bg-white py-2 pl-8 pr-8 text-[10px] font-bold text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all focus:border-white focus:ring-2 focus:ring-white/20">
-                                    @if(request()->filled('q'))
-                                        <a href="{{ route('client.ventas.index', ['per_page' => $perPage]) }}" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-rose-500 text-xs font-black">x</a>
-                                    @endif
-                                </form>
-                            </th>
+                            <th scope="col" class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">Fecha</th>
                             <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">Cliente</th>
                             <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">Paciente</th>
                             <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">Servicio / Producto</th>
@@ -138,19 +140,19 @@
                             <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest text-right">Referencia</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody data-live-search-results class="divide-y divide-slate-100">
                         @forelse($serviceDetails as $detail)
-                            <tr class="hover:bg-slate-50/50 transition-colors">
+                            <tr class="theme-table-row transition-colors">
                                 <td class="px-6 py-4 text-xs font-semibold text-slate-600">
                                     {{ $detail->note?->date_at?->format('d/m/Y') ?? '--' }}
                                 </td>
                                 <td class="px-6 py-4">
                                     @if($detail->note?->customer)
                                         <a href="{{ route('client.customers.show', $detail->note->customer) }}"
-                                           class="text-xs font-bold theme-text-heading block theme-hover-text-primary hover:underline transition-colors">
+                                           class="text-xs font-bold theme-text-heading block theme-table-detail-link transition-colors">
                                             {{ $detail->note->customer->full_name }}
                                         </a>
-                                        <span class="text-[10px] text-slate-400 font-medium block">{{ $detail->note->customer->phone ?? 'Sin telefono' }}</span>
+                                        {{-- <span class="text-[10px] text-slate-400 font-medium block">{{ $detail->note->customer->phone ?? 'Sin telefono' }}</span> --}}
                                     @else
                                         <span class="text-xs font-bold text-slate-400">Cliente no disponible</span>
                                     @endif
@@ -158,7 +160,7 @@
                                 <td class="px-6 py-4">
                                     @if($detail->animal)
                                         <a href="{{ route('client.animals.edit', $detail->animal) }}"
-                                           class="text-xs font-bold theme-text-heading block theme-hover-text-primary hover:underline transition-colors">
+                                           class="text-xs font-bold theme-text-heading block theme-table-detail-link transition-colors">
                                             {{ $detail->animal->name }}
                                         </a>
                                     @else
@@ -166,8 +168,12 @@
                                     @endif
                                 </td>
                                 <td class="px-6 py-4">
-                                    <span class="text-xs font-black theme-text-heading block">{{ $detail->catalogItem->name ?? 'Servicio eliminado' }}</span>
-                                    <span class="text-[10px] text-slate-400 font-semibold">{{ ucfirst($detail->catalogItem->type ?? 'cargo') }}</span>
+                                    @if($detail->catalogItem)
+                                        <a href="{{ route('client.servicios.show', $detail->catalogItem) }}" class="block text-xs font-black theme-text-heading theme-table-detail-link transition-colors">{{ $detail->catalogItem->name }}</a>
+                                    @else
+                                        <span class="block text-xs font-black theme-text-heading">Servicio eliminado</span>
+                                    @endif
+                                    {{-- <span class="text-[10px] text-slate-400 font-semibold">{{ ucfirst($detail->catalogItem->type ?? 'cargo') }}</span> --}}
                                 </td>
                                 <td class="px-6 py-4 text-right text-xs font-bold theme-text-heading">{{ number_format((float) $detail->quantity, 2) }}</td>
                                 <td class="px-6 py-4 text-right text-xs font-bold text-slate-600">${{ number_format((float) $detail->price_at_sale, 2) }}</td>
@@ -175,7 +181,7 @@
                                 <td class="px-6 py-4 text-right">
                                     @if($detail->note)
                                         <a href="{{ route('client.ventas.show', $detail->note) }}"
-                                           class="text-[10px] font-mono font-black theme-text-primary hover:underline">
+                                           class="text-[10px] font-mono font-black theme-text-heading theme-table-detail-link transition-colors">
                                             {{ $detail->note->folio }}
                                         </a>
                                     @else
@@ -194,16 +200,7 @@
                 @else
                 <thead>
                     <tr class="border-b border-slate-100 theme-surface-dark">
-                        <th class="px-6 py-3 text-[10px] font-black text-white uppercase tracking-widest">
-                            <form method="GET" action="{{ route('client.ventas.index') }}" class="relative w-full max-w-xs">
-                                <input type="hidden" name="per_page" value="{{ $perPage }}">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 text-[10px]">🔍</span>
-                                <input type="text" name="q" value="{{ request('q') }}" placeholder="Buscar folio..." aria-label="Buscar venta" class="w-full rounded-lg border border-white/10 bg-white py-2 pl-8 pr-8 text-[10px] font-bold text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all focus:border-white focus:ring-2 focus:ring-white/20">
-                                @if(request()->filled('q'))
-                                    <a href="{{ route('client.ventas.index', ['per_page' => $perPage]) }}" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-rose-500 text-xs font-black">x</a>
-                                @endif
-                            </form>
-                        </th>
+                        <th scope="col" class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">Folio</th>
                         <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">Fecha</th>
                         <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">Cliente / Propietario</th>
                         <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">Monto Total</th>
@@ -212,12 +209,12 @@
                         <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest text-right">Acciones</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody data-live-search-results class="divide-y divide-slate-100">
                     @forelse($notes as $note)
-                        <tr class="hover:bg-slate-50/50 transition-colors">
+                        <tr class="theme-table-row transition-colors">
                             {{-- Folio --}}
                             <td class="px-6 py-4 text-xs font-mono font-bold theme-text-heading">
-                                {{ $note->folio }}
+                                <a href="{{ route('client.ventas.show', $note->id) }}" class="theme-table-detail-link transition-colors">{{ $note->folio }}</a>
                             </td>
 
                             {{-- Fecha --}}
@@ -233,7 +230,7 @@
                             {{-- Cliente --}}
                             <td class="px-6 py-4">
                                 <a href="{{ route('client.customers.show', $note->customer->id) }}" 
-                                class="text-xs font-bold theme-text-heading block theme-hover-text-primary hover:underline transition-colors">
+                                class="text-xs font-bold theme-text-heading block theme-table-detail-link transition-colors">
                                     {{ $note->customer->full_name }}
                                 </a>
                                 <span class="text-[10px] text-slate-400 font-medium block">📞 {{ $note->customer->phone ?? 'Sin Teléfono' }}</span>
@@ -283,7 +280,7 @@
                                             class="p-1.5 text-slate-400 hover:text-amber-600 transition-colors"
                                             title="Editar nota">&#9998;</a>
 
-                                        <form action="{{ route('client.ventas.destroy', $note) }}" method="POST" class="inline" onsubmit="return confirm('Eliminar esta nota? Esta accion no se puede deshacer.');">
+                                        <form action="{{ route('client.ventas.destroy', $note) }}" method="POST" class="inline" data-confirm="¿Eliminar esta nota? Esta acción no se puede deshacer." data-confirm-danger>
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="p-1.5 text-slate-400 hover:text-rose-600 transition-colors" title="Eliminar nota">
@@ -306,12 +303,13 @@
             </table>
         </div>
         <div class="border-t border-slate-100 px-5 py-4">
-            <div class="dynamic-pagination max-w-full overflow-x-auto">
+            <div data-live-search-pagination class="dynamic-pagination max-w-full overflow-x-auto">
                 {{ $usesMonthlyCutoffBilling ? $serviceDetails->links() : $notes->links() }}
             </div>
         </div>
 
     </div>
+    @endfragment
 
 </div>
 @endsection

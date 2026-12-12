@@ -135,7 +135,7 @@
                         @csrf
                         <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                         <textarea name="reason" rows="2" required class="w-full rounded-xl border-slate-200 text-sm theme-input" placeholder="Motivo visible"></textarea>
-                        <button class="w-full rounded-xl bg-slate-800 px-4 py-3 text-xs font-black text-white">Cancelar cita</button>
+                        <button class="w-full rounded-xl bg-slate-800 px-4 py-3 text-xs font-black text-white theme-button-outline">Cancelar cita</button>
                     </form>
                 </details>
             @endif

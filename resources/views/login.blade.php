@@ -96,15 +96,6 @@
             box-shadow: 0 0 0 3px rgba(29,43,79,.12);
         }
 
-        /* Button hover lift */
-        .btn-primary {
-            transition: transform .18s ease, box-shadow .18s ease;
-        }
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 24px rgba(29,43,79,.35);
-        }
-        .btn-primary:active { transform: translateY(0); }
     </style>
 </head>
 <body class="login-background">
@@ -242,7 +233,7 @@
                     <button
                         type="submit"
                         id="submit-btn"
-                        class="btn-primary w-full flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 py-3.5 text-sm font-bold text-white"
+                        class="w-full flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 py-3.5 text-sm font-bold text-white theme-button-outline"
                     >
                         Iniciar Sesión
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">

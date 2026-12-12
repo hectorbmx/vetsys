@@ -70,7 +70,7 @@
             <div class="space-y-1">
                 <p class="text-[10px] font-black text-white/80 uppercase tracking-widest">Registros esta Página</p>
                 <div class="flex items-baseline gap-2">
-                    <span class="text-3xl font-black text-white tracking-tight">{{ $animals->count() }}</span>
+                    <span class="text-3xl font-black text-white tracking-tight" data-live-search-count-label>{{ $animals->count() }}</span>
                     <span class="text-[10px] font-medium text-white/80">pacientes</span>
                 </div>
             </div>
@@ -98,7 +98,8 @@
     @endif
 
     {{-- CONTENEDOR DE BASE DE DATOS --}}
-    <div data-tour="animals-list" class="bg-white border border-slate-200 rounded-[24px] shadow-sm overflow-hidden">
+    @fragment('live-table-search')
+    <div data-tour="animals-list" x-data="liveTableSearch(@js(request('q', '')))" class="bg-white border border-slate-200 rounded-[24px] shadow-sm overflow-hidden">
         
         <div class="p-5 border-b border-slate-100 bg-slate-50/50 space-y-3">
             
@@ -109,9 +110,7 @@
                 </div>
                 <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-end">
                     <form method="GET" action="{{ route('client.animals.index') }}" class="flex items-center gap-2">
-                        @if(request()->filled('q'))
-                            <input type="hidden" name="q" value="{{ request('q') }}">
-                        @endif
+                        <input type="hidden" name="q" :value="appliedQuery" value="{{ request('q') }}">
                         <label for="animals-per-page" class="text-[10px] font-black uppercase tracking-widest text-slate-400">Mostrar</label>
                         <select id="animals-per-page" name="per_page" onchange="this.form.submit()" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold theme-text-heading outline-none theme-input">
                             @foreach([15, 30, 50, 100] as $option)
@@ -121,7 +120,7 @@
                         <span class="text-[10px] font-bold text-slate-400">filas</span>
                     </form>
 
-                    <button data-tour="add-animal" @click="animalModal = true" class="inline-flex items-center justify-center gap-2 theme-surface-dark px-5 py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow-lg theme-shadow-primary hover:shadow-xl hover:-translate-y-0.5 theme-hover-bg-primary transition-all duration-300 group whitespace-nowrap">
+                    <button data-tour="add-animal" @click="animalModal = true" class="inline-flex items-center justify-center gap-2 theme-surface-dark px-5 py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow-lg theme-shadow-primary hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 group whitespace-nowrap theme-button-outline">
                         <span class="flex items-center justify-center w-4 h-4 rounded-full theme-bg-primary text-white text-xs font-black transition-transform group-hover:scale-125 group-hover:rotate-90 duration-300">+</span>
                         Nuevo Caballo
                     </button>
@@ -130,18 +129,17 @@
         </div>
 
         {{-- TABLA DE MASCOTAS --}}
-        <div class="overflow-x-auto">
+        <p x-show="searchMessage" x-text="searchMessage" x-cloak role="status" class="px-5 py-2 text-xs font-semibold text-slate-500"></p>
+        <div class="overflow-x-auto" :aria-busy="searchLoading">
             <table class="w-full text-left">
                 <thead>
                     <tr class="theme-surface-dark">
                         <th class="px-4 py-3 text-[10px] font-black text-white uppercase tracking-widest">
-                            <form method="GET" action="{{ route('client.animals.index') }}" class="relative w-full max-w-xs">
+                            <form method="GET" action="{{ route('client.animals.index') }}" x-ref="liveSearchForm" @submit.prevent="queueSearch($refs.liveSearchInput.value, true)" class="relative w-full max-w-xs">
                                 <input type="hidden" name="per_page" value="{{ $perPage }}">
                                 <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 text-[10px]">🔍</span>
-                                <input type="text" name="q" value="{{ request('q') }}" placeholder="Buscar caballo..." aria-label="Buscar caballo" class="w-full rounded-lg border border-white/10 bg-white py-2 pl-8 pr-8 text-[10px] font-bold text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all focus:border-white focus:ring-2 focus:ring-white/20">
-                                @if(request()->filled('q'))
-                                    <a href="{{ route('client.animals.index', ['per_page' => $perPage]) }}" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-rose-500 text-xs font-black">x</a>
-                                @endif
+                                <input type="text" name="q" x-ref="liveSearchInput" @input="queueSearch($event.target.value)" value="{{ request('q') }}" placeholder="Buscar caballo..." aria-label="Buscar caballo" class="w-full rounded-lg border border-white/10 bg-white py-2 pl-8 pr-8 text-[10px] font-bold text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all focus:border-white focus:ring-2 focus:ring-white/20">
+                                <button type="button" x-show="typedQuery !== ''" x-cloak @click="clearSearch()" aria-label="Limpiar búsqueda" class="absolute inset-y-0 right-0 flex items-center pr-3 text-xs font-black text-slate-400 hover:text-rose-500">x</button>
                             </form>
                         </th>
                         <th class="px-4 py-3 pb-4 text-[10px] font-black text-white uppercase tracking-widest text-center">Historial</th>
@@ -154,12 +152,12 @@
                         <th class="px-4 py-3 pb-4 text-[10px] font-black text-white uppercase tracking-widest text-right">Acciones</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody data-live-search-results data-live-search-count="{{ $animals->count() }}" class="divide-y divide-slate-100">
                     @forelse($animals as $animal)
-                        <tr class="bg-white hover:bg-slate-50/70 transition-colors">
+                        <tr class="bg-white theme-table-row transition-colors">
                             {{-- Info Básica del Animal --}}
-                            <td class="px-4 py-4 border-l-4 theme-border-primary">
-                                <a href="{{ route('client.animals.edit', ['animal' => $animal, 'tab' => 'historial']) }}" class="block text-sm font-black theme-text-heading leading-tight theme-hover-text-primary transition-colors hover:underline decoration-2">{{ $animal->name }}</a>
+                            <td class="px-4 py-4 text-center border-l-4 theme-border-primary">
+                                <a href="{{ route('client.animals.edit', ['animal' => $animal, 'tab' => 'historial']) }}" class="block text-sm font-black theme-text-heading leading-tight theme-table-detail-link transition-colors">{{ $animal->name }}</a>
                             </td>
 
                             <td class="px-4 py-4 text-center">
@@ -183,9 +181,9 @@
                             {{-- Relación con el Dueño usando el Accessor full_name --}}
                             <td class="px-4 py-4">
                                 @if($animal->customer)
-                                    <a href="{{ route('client.customers.show', ['customer' => $animal->customer, 'tab' => 'mascotas']) }}" class="group inline-flex flex-col">
-                                        <span class="text-xs font-black theme-text-heading transition-colors group-hover:text-[var(--theme-primary)] group-hover:underline decoration-2">{{ $animal->customer->full_name }}</span>
-                                        <span class="text-[10px] text-slate-400 mt-0.5">{{ $animal->customer->phone ?: 'Sin telefono' }}</span>
+                                    <a href="{{ route('client.customers.show', ['customer' => $animal->customer, 'tab' => 'mascotas']) }}" class="theme-table-detail-group inline-flex flex-col">
+                                        <span class="text-xs font-black theme-text-heading theme-table-detail-link transition-colors">{{ $animal->customer->full_name }}</span>
+                                        {{-- <span class="text-[10px] text-slate-400 mt-0.5">{{ $animal->customer->phone ?: 'Sin telefono' }}</span> --}}
                                     </a>
                                 @else
                                     <span class="text-xs text-red-500 italic font-medium">Sin dueno asignado</span>
@@ -197,7 +195,7 @@
                                 @if($animal->club)
                                     <a href="{{ route('client.clubes.edit', ['clube' => $animal->club, 'tab' => 'miembros']) }}"
                                        title="Ver miembros del club"
-                                       class="inline-flex text-[9px] font-black uppercase tracking-widest theme-text-primary bg-teal-50 px-2.5 py-1 rounded-full transition-all hover:bg-teal-100 hover:shadow-sm">
+                                       class="inline-flex text-[9px] font-black uppercase tracking-widest theme-text-primary theme-table-detail-link bg-teal-50 px-2.5 py-1 rounded-full transition-all hover:bg-teal-100 hover:shadow-sm">
                                         {{ $animal->club->name }}
                                     </a>
                                 @else
@@ -229,16 +227,7 @@
                                 <form action="{{ route('client.animals.toggle', $animal->id) }}" method="POST">
                                     @csrf
                                     @method('PATCH')
-                                    <button type="submit"
-                                            class="flex items-center gap-2 group focus:outline-none"
-                                            title="{{ $animal->status === 'active' ? 'Click para inactivar' : 'Click para activar' }}">
-                                        <div class="w-8 h-5 flex items-center p-1 rounded-full transition-colors duration-300 {{ $animal->status === 'active' ? 'bg-emerald-500' : 'bg-slate-300' }}">
-                                            <div class="w-3 h-3 bg-white rounded-full shadow-sm transition-transform duration-300 transform {{ $animal->status === 'active' ? 'translate-x-3' : 'translate-x-0' }}"></div>
-                                        </div>
-                                        <span class="text-[9px] font-black uppercase tracking-widest {{ $animal->status === 'active' ? 'text-emerald-600' : 'text-slate-400' }}">
-                                            {{ $animal->status === 'active' ? 'Activo' : 'Inactivo' }}
-                                        </span>
-                                    </button>
+                                    @include('client.partials.table-status-switch', ['isActive' => $animal->status === 'active', 'statusName' => 'Estado de ' . $animal->name])
                                 </form>
                             </td>
 
@@ -264,217 +253,15 @@
             </table>
         </div>
         <div class="border-t border-slate-100 px-5 py-4">
-            <div class="dynamic-pagination max-w-full overflow-x-auto">
+            <div data-live-search-pagination class="dynamic-pagination max-w-full overflow-x-auto">
                 {{ $animals->links() }}
             </div>
         </div>
 
     </div>
+    @endfragment
 
-    {{-- MODAL: NUEVA MASCOTA --}}
-    {{-- MODAL: NUEVA MASCOTA --}}
-<div x-show="animalModal" 
-     x-transition:enter="transition ease-out duration-300"
-     x-transition:enter-start="opacity-0"
-     x-transition:enter-end="opacity-100"
-     x-transition:leave="transition ease-in duration-200"
-     x-transition:leave-start="opacity-100"
-     x-transition:leave-end="opacity-0"
-     class="fixed inset-0 z-50 overflow-y-auto" 
-     style="display: none;"
-     x-data="{
-        loading: false,
-        customerQuery: '',
-        selectedCustomer: null,
-        customerSuggestions: [],
-        searchCustomerUrl: '{{ route('client.api.buscar-clientes') }}',
-        searchCustomers() {
-            if (this.selectedCustomer || this.customerQuery.length < 2) {
-                this.customerSuggestions = [];
-                return;
-            }
-
-            fetch(`${this.searchCustomerUrl}?q=${encodeURIComponent(this.customerQuery)}`)
-                .then(response => response.json())
-                .then(data => { this.customerSuggestions = data; });
-        },
-        selectCustomer(customer) {
-            this.selectedCustomer = customer;
-            this.customerQuery = customer.full_name;
-            this.customerSuggestions = [];
-        },
-        removeCustomer() {
-            this.selectedCustomer = null;
-            this.customerQuery = '';
-            this.customerSuggestions = [];
-        }
-     }">
-    
-    <div class="flex items-center justify-center min-h-screen px-4 text-center sm:p-0">
-        <div class="fixed inset-0 transition-opacity theme-overlay backdrop-blur-sm" @click="if(!loading) animalModal = false"></div>
-
-        <div class="inline-block overflow-hidden text-left align-middle transition-all transform bg-white rounded-[24px] shadow-2xl sm:my-8 sm:max-w-2xl sm:w-full border border-slate-100 relative"
-             x-show="animalModal"
-             x-transition:enter="transition ease-out duration-300"
-             x-transition:enter-start="opacity-0 scale-95 translate-y-4"
-             x-transition:enter-end="opacity-100 scale-100 translate-y-0">
-            
-            {{-- SPINNER DE CARGA --}}
-            <div x-show="loading" class="absolute inset-0 bg-white/80 backdrop-blur-md z-50 flex flex-col items-center justify-center gap-4" style="display: none;">
-                <div class="w-10 h-10 border-4 border-slate-200 theme-spinner-primary rounded-full animate-spin"></div>
-                <p class="text-[10px] font-black theme-text-heading uppercase tracking-[0.2em] animate-pulse">Guardando Caballo...</p>
-            </div>
-
-            {{-- Formulario --}}
-            <form action="{{ route('client.animals.store') }}" method="POST" @submit="if (!selectedCustomer) { $event.preventDefault(); return; } loading = true">
-                @csrf
-                
-                <div class="px-8 py-6 border-b theme-border-primary flex justify-between items-center theme-bg-primary text-white">
-                    <h3 class="text-lg font-black text-white tracking-tighter">Registrar Nuevo Caballo</h3>
-                    <button type="button" @click="animalModal = false" :disabled="loading" class="text-white/80 hover:text-white transition-colors">✕</button>
-                </div>
-
-                <div class="p-8 space-y-5">
-                    {{-- Buscador del propietario --}}
-                    <div class="space-y-2 relative">
-                        <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Propietario / Dueño *</label>
-                        <div class="relative">
-                            <input type="text"
-                                   x-model="customerQuery"
-                                   @input.debounce.300ms="searchCustomers()"
-                                   placeholder="Escribe nombre, apellido o telefono..."
-                                   :disabled="selectedCustomer !== null"
-                                   required
-                                   class="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-3 pr-36 text-sm font-semibold theme-text-heading placeholder-slate-400 focus:bg-white theme-input focus:ring-4 theme-ring-primary transition-all outline-none shadow-inner">
-
-                            <template x-if="selectedCustomer">
-                                <button type="button"
-                                        @click="removeCustomer()"
-                                        class="absolute right-3 top-2.5 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[10px] font-black uppercase tracking-widest hover:bg-rose-100">
-                                    Cambiar
-                                </button>
-                            </template>
-                        </div>
-
-                        <input type="hidden" name="customer_id" :value="selectedCustomer ? selectedCustomer.id : ''">
-
-                        <div x-show="customerSuggestions.length > 0"
-                             x-cloak
-                             class="absolute z-50 left-0 right-0 mt-1 bg-white border border-slate-200 shadow-xl rounded-xl overflow-hidden divide-y divide-slate-100">
-                            <template x-for="customer in customerSuggestions" :key="customer.id">
-                                <button type="button"
-                                        @click="selectCustomer(customer)"
-                                        class="w-full p-3 hover:bg-slate-50 transition-colors flex justify-between items-center text-left">
-                                    <span>
-                                        <span class="text-xs font-bold theme-text-heading block" x-text="customer.full_name"></span>
-                                        <span class="text-[10px] text-slate-400 font-medium" x-text="customer.phone || 'Sin telefono'"></span>
-                                    </span>
-                                    <span class="text-[9px] theme-bg-primary-soft theme-text-primary font-black px-2 py-1 rounded-full uppercase tracking-wider" x-text="customer.animals.length + ' mascotas'"></span>
-                                </button>
-                            </template>
-                        </div>
-
-                        <p x-show="customerQuery.length > 0 && customerQuery.length < 2 && !selectedCustomer" x-cloak class="text-[11px] text-slate-400 font-semibold">
-                            Escribe al menos 2 caracteres para buscar.
-                        </p>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {{-- Nombre Mascota --}}
-                        <div class="space-y-2">
-                            <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Nombre del Caballo *</label>
-                            <input type="text" name="name" required placeholder="Ej. Rocko" class="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading focus:bg-white theme-input focus:ring-4 theme-ring-primary transition-all outline-none shadow-inner">
-                        </div>
-
-                        {{-- Tipo de Animal / Especie --}}
-                        <div class="space-y-2">
-                            <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Especie / Tipo de Animal *</label>
-                            @php
-                                $defaultAnimalTypeId = old('animal_type_id', optional($animalTypes->first())->id);
-                            @endphp
-                            <select name="animal_type_id" required class="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading focus:bg-white theme-input focus:ring-4 theme-ring-primary transition-all outline-none shadow-inner cursor-pointer">
-                                <option value="" disabled {{ blank($defaultAnimalTypeId) ? 'selected' : '' }}>Selecciona una especie...</option>
-                                @foreach($animalTypes as $type)
-                                    <option value="{{ $type->id }}" {{ (string) $defaultAnimalTypeId === (string) $type->id ? 'selected' : '' }}>{{ $type->name }}</option>
-                                @endforeach
-                            </select>
-                            
-                            @if($animalTypes->isEmpty())
-                                <p class="text-[11px] text-amber-600 font-medium mt-1">
-                                    ⚠️ No tienes especies registradas. Configúralas en <a href="{{ route('client.mi-configuracion.index') }}" class="underline font-bold">Configuración</a>.
-                                </p>
-                            @endif
-                        </div>
-                    </div>
-
-                    <div class="space-y-2">
-                        <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Club</label>
-                        <select name="club_id" class="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading focus:bg-white theme-input focus:ring-4 theme-ring-primary transition-all outline-none shadow-inner cursor-pointer">
-                            <option value="">Sin club</option>
-                            @foreach($clubs as $club)
-                                <option value="{{ $club->id }}">{{ $club->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    {{-- GRID DE 3 COLUMNAS: SEXO, FECHA, PESO --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        {{-- Sexo (Añadido Obligatorio) --}}
-                        <div class="space-y-2">
-                            <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Sexo *</label>
-                            <select name="sex" required class="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading focus:bg-white theme-input focus:ring-4 theme-ring-primary transition-all outline-none shadow-inner cursor-pointer">
-                                <option value="" disabled selected>Elegir...</option>
-                                <option value="male">Macho (♂)</option>
-                                <option value="female">Hembra (♀)</option>
-                                <option value="unknown">Desconocido</option>
-                            </select>
-                        </div>
-
-                        {{-- Fecha de Nacimiento (Corregido a birthdate) --}}
-                        <div class="space-y-2">
-                            <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">F. de Nacimiento</label>
-                            <input type="date" name="birthdate" class="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading focus:bg-white theme-input focus:ring-4 theme-ring-primary transition-all outline-none shadow-inner">
-                        </div>
-
-                        {{-- Peso --}}
-                        <div class="space-y-2">
-                            <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Peso (kg)</label>
-                            <input type="number" step="0.01" name="weight" placeholder="Ej. 12.5" class="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading focus:bg-white theme-input focus:ring-4 theme-ring-primary transition-all outline-none shadow-inner">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="space-y-2">
-                            <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Color</label>
-                            <input type="text" name="color" placeholder="Ej. Cafe con blanco" class="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading focus:bg-white theme-input focus:ring-4 theme-ring-primary transition-all outline-none shadow-inner">
-                        </div>
-                        <div class="space-y-2">
-                            <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Microchip</label>
-                            <input type="text" name="microchip" inputmode="numeric" pattern="[0-9]{15}" maxlength="15" placeholder="15 digitos numericos" class="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading focus:bg-white theme-input focus:ring-4 theme-ring-primary transition-all outline-none shadow-inner">
-                            <p class="text-[10px] font-semibold text-slate-400">Solo se aceptan 15 numeros.</p>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <div class="space-y-2">
-                            <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Notas Clinicas</label>
-                            <textarea name="notes" rows="3" placeholder="Ej. Comportamiento nervioso, indicaciones generales..." class="w-full bg-slate-50/80 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading focus:bg-white theme-input focus:ring-4 theme-ring-primary transition-all outline-none resize-none shadow-inner"></textarea>
-                        </div>
-                        <div class="space-y-2">
-                            <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Alergias</label>
-                            <textarea name="allergies" rows="3" placeholder="Ej. Penicilina, pollo, anestesia..." class="w-full bg-amber-50/60 border border-amber-100 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading focus:bg-white focus:border-amber-300 focus:ring-4 focus:ring-amber-100 transition-all outline-none resize-none shadow-inner"></textarea>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="px-8 py-6 bg-slate-50 flex items-center justify-end gap-3 border-t border-slate-100">
-                    <button type="button" @click="animalModal = false" :disabled="loading" class="text-xs font-black uppercase tracking-widest text-slate-400 hover:text-slate-600">Cancelar</button>
-                    <button type="submit" :disabled="loading" class="theme-surface-dark px-6 py-3.5 rounded-xl text-white font-black text-[10px] uppercase tracking-[0.2em] hover:bg-slate-800 shadow-lg">Guardar Caballo</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+    @include('client.animals.partials.create-modal')
 
 </div>
 @endsection

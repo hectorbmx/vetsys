@@ -168,7 +168,7 @@
             </div>
         </header>
 
-        <main class="p-8">
+        <main class="app-tables p-8">
             <div class="max-w-7xl mx-auto">
                 @yield('content')
             </div>

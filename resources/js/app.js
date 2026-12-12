@@ -1,8 +1,16 @@
 import Alpine from 'alpinejs';
 import './bootstrap';
+import { microchipCrop } from './microchip-crop';
 import { initializeContextualTours } from './contextual-tours';
+import { liveTableSearch } from './live-table-search';
+import { initializeThemeSwitch } from './theme-switch';
+import { initializeRowRemoval, removeDraftRow } from './row-removal';
+import { appDialogs, initializeFormConfirmations } from './app-dialogs';
 
 window.Alpine = Alpine;
+window.appDialogs = appDialogs;
+Alpine.data('liveTableSearch', liveTableSearch);
+Alpine.data('microchipCrop', microchipCrop);
 
 // Componentes Alpine
 Alpine.data('pagoModal', (customerId, isMonthlyMode = false, accountBalance = 0) => ({
@@ -59,3 +67,7 @@ Alpine.data('pagoModal', (customerId, isMonthlyMode = false, accountBalance = 0)
 Alpine.start();
 
 document.addEventListener('DOMContentLoaded', initializeContextualTours);
+initializeThemeSwitch();
+initializeFormConfirmations();
+initializeRowRemoval();
+window.removeDraftRow = removeDraftRow;

@@ -77,7 +77,8 @@
 </div>
 @endif
 
-    <div class="bg-white border border-slate-200 rounded-[24px] shadow-sm overflow-hidden">
+    @fragment('live-table-search')
+    <div x-data="liveTableSearch(@js(request('q', '')))" class="bg-white border border-slate-200 rounded-[24px] shadow-sm overflow-hidden">
         <div class="p-5 border-b border-slate-100 bg-slate-50/50 space-y-3">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -85,11 +86,9 @@
                     <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Organiza mascotas por clubes y administra sus miembros.</p>
                 </div>
                 <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-end">
-                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">{{ $clubs->count() }} registro(s)</span>
+                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest"><span data-live-search-count-label>{{ $clubs->count() }}</span> registro(s)</span>
                     <form method="GET" action="{{ route('client.clubes.index') }}" class="flex items-center gap-2">
-                        @if(request()->filled('q'))
-                            <input type="hidden" name="q" value="{{ request('q') }}">
-                        @endif
+                        <input type="hidden" name="q" :value="appliedQuery" value="{{ request('q') }}">
                         <label for="clubs-per-page" class="text-[10px] font-black uppercase tracking-widest text-slate-400">Mostrar</label>
                         <select id="clubs-per-page" name="per_page" onchange="this.form.submit()" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold theme-text-heading outline-none theme-input">
                             @foreach([15, 30, 50, 100] as $option)
@@ -98,7 +97,7 @@
                         </select>
                         <span class="text-[10px] font-bold text-slate-400">filas</span>
                     </form>
-                    <button @click="clubModal = true" class="inline-flex items-center justify-center gap-2 theme-surface-dark px-5 py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow-lg theme-shadow-primary hover:shadow-xl hover:-translate-y-0.5 theme-hover-bg-primary transition-all duration-300 group whitespace-nowrap">
+                    <button @click="clubModal = true" class="inline-flex items-center justify-center gap-2 theme-surface-dark px-5 py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow-lg theme-shadow-primary hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 group whitespace-nowrap theme-button-outline">
                         <span class="flex items-center justify-center w-4 h-4 rounded-full theme-bg-primary text-white text-xs font-black transition-transform group-hover:scale-125 group-hover:rotate-90 duration-300">+</span>
                         Nuevo club
                     </button>
@@ -106,18 +105,17 @@
             </div>
         </div>
 
-        <div class="overflow-x-auto">
+        <p x-show="searchMessage" x-text="searchMessage" x-cloak role="status" class="px-5 py-2 text-xs font-semibold text-slate-500"></p>
+        <div class="overflow-x-auto" :aria-busy="searchLoading">
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="border-b border-slate-100 theme-surface-dark ">
                         <th class="px-6 py-3 text-[10px] font-black text-white uppercase tracking-widest">
-                            <form method="GET" action="{{ route('client.clubes.index') }}" class="relative w-full max-w-xs">
+                            <form method="GET" action="{{ route('client.clubes.index') }}" x-ref="liveSearchForm" @submit.prevent="queueSearch($refs.liveSearchInput.value, true)" class="relative w-full max-w-xs">
                                 <input type="hidden" name="per_page" value="{{ $perPage }}">
                                 <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 text-[10px]">🔍</span>
-                                <input type="text" name="q" value="{{ request('q') }}" placeholder="Buscar club..." aria-label="Buscar club" class="w-full rounded-lg border border-white/10 bg-white py-2 pl-8 pr-8 text-[10px] font-bold text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all focus:border-white focus:ring-2 focus:ring-white/20">
-                                @if(request()->filled('q'))
-                                    <a href="{{ route('client.clubes.index', ['per_page' => $perPage]) }}" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-rose-500 text-xs font-black">x</a>
-                                @endif
+                                <input type="text" name="q" x-ref="liveSearchInput" @input="queueSearch($event.target.value)" value="{{ request('q') }}" placeholder="Buscar club..." aria-label="Buscar club" class="w-full rounded-lg border border-white/10 bg-white py-2 pl-8 pr-8 text-[10px] font-bold text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all focus:border-white focus:ring-2 focus:ring-white/20">
+                                <button type="button" x-show="typedQuery !== ''" x-cloak @click="clearSearch()" aria-label="Limpiar búsqueda" class="absolute inset-y-0 right-0 flex items-center pr-3 text-xs font-black text-slate-400 hover:text-rose-500">x</button>
                             </form>
                         </th>
                         <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">Descripcion</th>
@@ -126,9 +124,9 @@
                         <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest text-right">Acciones</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody data-live-search-results data-live-search-count="{{ $clubs->count() }}" class="divide-y divide-slate-100">
                     @forelse($clubs as $club)
-                        <tr class="hover:bg-slate-50/60 transition-colors">
+                        <tr class="theme-table-row transition-colors">
                             <td class="px-6 py-4">
                                 <div class="flex items-center gap-3">
                                     <div class="w-9 h-9 rounded-xl theme-bg-primary-soft theme-text-primary flex items-center justify-center font-black text-sm">
@@ -136,7 +134,7 @@
                                     </div>
                                     <div>
                                         <a href="{{ route('client.clubes.edit', $club) }}"
-                                           class="text-sm font-black theme-text-heading theme-hover-text-primary transition-colors">
+                                           class="text-sm font-black theme-text-heading theme-table-detail-link transition-colors">
                                             {{ $club->name }}
                                         </a>
                                         <p class="text-[10px] text-slate-400 font-semibold">Creado {{ $club->created_at->format('d/m/Y') }}</p>
@@ -158,18 +156,7 @@
                                 <form action="{{ route('client.clubes.toggle', $club->id) }}" method="POST">
                                     @csrf
                                     @method('PATCH')
-                                    <button type="submit"
-                                            class="flex items-center gap-2 group focus:outline-none"
-                                            title="{{ $club->is_active ? 'Click para Inactivar' : 'Click para Activar' }}">
-
-                                        <div class="w-10 h-6 flex items-center p-1 rounded-full transition-colors duration-300 {{ $club->is_active ? 'theme-bg-primary' : 'bg-slate-300' }}">
-                                            <div class="w-4 h-4 bg-white rounded-full shadow-sm transition-transform duration-300 transform {{ $club->is_active ? 'translate-x-4' : 'translate-x-0' }}"></div>
-                                        </div>
-
-                                        <span class="text-[10px] font-bold uppercase tracking-wider min-w-[50px] {{ $club->is_active ? 'theme-text-primary-strong' : 'text-slate-400' }}">
-                                            {{ $club->is_active ? 'Activo' : 'Inactivo' }}
-                                        </span>
-                                    </button>
+                                    @include('client.partials.table-status-switch', ['isActive' => $club->is_active, 'statusName' => 'Estado de ' . $club->name])
                                 </form>
                             </td>
                             <td class="px-6 py-4 text-right">
@@ -192,12 +179,13 @@
             </table>
         </div>
         <div class="border-t border-slate-100 px-5 py-4">
-            <div class="dynamic-pagination max-w-full overflow-x-auto">
+            <div data-live-search-pagination class="dynamic-pagination max-w-full overflow-x-auto">
                 {{ $clubs->links() }}
             </div>
         </div>
 
     </div>
+    @endfragment
 
     <div x-show="clubModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto">
         <div class="flex items-center justify-center min-h-screen px-4 text-center sm:p-0">
@@ -221,7 +209,7 @@
                     </div>
                     <div class="px-8 py-6 bg-slate-50 flex items-center justify-end gap-3 border-t border-slate-100">
                         <button type="button" @click="clubModal = false" class="text-xs font-black uppercase tracking-widest text-slate-400 hover:text-slate-600">Cancelar</button>
-                        <button type="submit" class="theme-surface-dark px-6 py-3.5 rounded-xl text-white font-black text-[10px] uppercase tracking-[0.2em] hover:bg-slate-800">Guardar club</button>
+                        <button type="submit" class="theme-surface-dark px-6 py-3.5 rounded-xl text-white font-black text-[10px] uppercase tracking-[0.2em] theme-button-outline">Guardar club</button>
                     </div>
                 </form>
             </div>

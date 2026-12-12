@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Support\LiveTableSearch;
 use App\Http\Controllers\Controller;
 use App\Models\CatalogItem;
 use App\Models\Customer;
@@ -121,7 +122,7 @@ class NoteController extends Controller
             ->distinct('animal_id')
             ->count('animal_id');
 
-        return view('client.ventas.index', compact(
+        return LiveTableSearch::respond($request, view('client.ventas.index', compact(
             'notes',
             'serviceDetails',
             'usesMonthlyCutoffBilling',
@@ -132,7 +133,7 @@ class NoteController extends Controller
             'pendingNotesMonth',
             'animalsAttendedMonth',
             'perPage'
-        ));
+        )));
     }
 
     /**

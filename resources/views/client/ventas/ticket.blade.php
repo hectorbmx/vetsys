@@ -23,13 +23,13 @@
                     </a>
                 @endif
 
-                <button onclick="window.print()" class="bg-[#0F172A] text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-800 transition-colors">
+                <button onclick="window.print()" class="bg-[#0F172A] text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-colors theme-button-outline">
                     🖨️ Imprimir
                 </button>
             </div>
         @else
             <div class="w-full flex justify-center">
-                 <button onclick="window.print()" class="bg-[#0F172A] text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-800 transition-colors">
+                 <button onclick="window.print()" class="bg-[#0F172A] text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-colors theme-button-outline">
                     🖨️ Imprimir Ticket
                 </button>
             </div>

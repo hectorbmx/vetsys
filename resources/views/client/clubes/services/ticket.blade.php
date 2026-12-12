@@ -1,5 +1,7 @@
 @extends('layouts.client')
 
+@section('preserve-content-palette', 'true')
+
 @section('content')
 <div class="max-w-xl mx-auto px-4 py-8">
     <div class="flex flex-wrap justify-between items-center gap-4 mb-6 print:hidden">
@@ -7,7 +9,7 @@
             ← Volver al club
         </a>
 
-        <button onclick="window.print()" class="bg-[#0F172A] text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-800 transition-colors">
+        <button onclick="window.print()" class="bg-[#0F172A] text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-colors theme-button-outline">
             Imprimir
         </button>
     </div>

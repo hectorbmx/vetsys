@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Support\LiveTableSearch;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Animal;
@@ -85,7 +86,7 @@ class AnimalController extends Controller
         ->orderBy('name')
         ->get();
 
-    return view('client.animals.index', compact(
+    return LiveTableSearch::respond($request, view('client.animals.index', compact(
         'animals',
         'customers',
         'animalTypes',
@@ -93,7 +94,7 @@ class AnimalController extends Controller
         'totalAnimals',
         'inactiveAnimals',
         'perPage'
-    ));
+    )));
 }
 
     public function toggleStatus(Animal $animal)
@@ -290,6 +291,12 @@ class AnimalController extends Controller
             ->paginate($servicePerPage, ['*'], 'services_page')
             ->withQueryString();
 
+        if ($request->header('X-Row-Removal-Fragment') === '1') {
+            return response()->view('client.animals.partials.service-history-table', compact(
+                'animal', 'serviceHistory', 'usesMonthlyCutoffBilling'
+            ))->header('Cache-Control', 'private, no-store');
+        }
+
         $portalUserIds = $animal->customer?->portalAccesses()
             ->where('status', 'active')
             ->pluck('user_id') ?? collect();
@@ -352,6 +359,7 @@ class AnimalController extends Controller
             ]);
         });
 
+        $recalculationFailed = false;
         if ($note?->date_at && $note?->customer_id) {
             $generator = app(CustomerStatementGenerator::class);
 
@@ -361,11 +369,34 @@ class AnimalController extends Controller
                 ->whereDate('period_start', '<=', $note->date_at->toDateString())
                 ->whereDate('period_end', '>=', $note->date_at->toDateString())
                 ->get()
-                ->each(fn (CustomerStatement $statement) => $generator->generateStoredForRange(
-                    $note->customer,
-                    $statement->period_start->copy()->startOfDay(),
-                    $statement->period_end->copy()->endOfDay()
-                ));
+                ->each(function (CustomerStatement $statement) use ($generator, $note, &$recalculationFailed) {
+                    try {
+                        $generator->generateStoredForRange(
+                            $note->customer,
+                            $statement->period_start->copy()->startOfDay(),
+                            $statement->period_end->copy()->endOfDay()
+                        );
+                    } catch (\Throwable $exception) {
+                        report($exception);
+                        $recalculationFailed = true;
+                    }
+                });
+        }
+
+        $warning = $recalculationFailed
+            ? 'El servicio se eliminó. No se pudieron actualizar todos los cortes. Revisa las cuentas del cliente.'
+            : null;
+
+        if (request()->expectsJson()) {
+            return response()->json([
+                'deleted' => true,
+                'message' => 'Servicio eliminado del historial.',
+                'warning' => $warning,
+            ]);
+        }
+
+        if ($warning) {
+            return back()->with('error', $warning);
         }
 
         return back()->with('success', 'Servicio eliminado del historial correctamente.');

@@ -121,8 +121,8 @@ class ConfiguracionController extends Controller
     $roleOptions = $this->tenantRoleOptions();
     $roleDescriptions = $this->tenantRoleDescriptions();
     $canManageTeam = $this->isTenantAdmin($user);
-    $canManageAppearance = $this->canManageTenantAppearance($user, $tenant);
-    $canManageDocuments = $this->canManageTenantAppearance($user, $tenant);
+    $canManageAppearance = $user->can('manage-tenant-appearance');
+    $canManageDocuments = $user->can('manage-tenant-appearance');
     $themePalettes = TenantThemePalettes::all();
     $activeThemePalette = TenantThemePalettes::normalize($tenant?->theme_palette);
     $homeRouteOptions = TenantHomeRoutes::all();
@@ -266,19 +266,20 @@ public function updateThemePalette(Request $request)
     $user = $request->user();
     $tenant = $user->tenant;
 
-    if (!$this->canManageTenantAppearance($user, $tenant)) {
+    if (!$user->can('manage-tenant-appearance')) {
         abort(403);
     }
 
     $data = $request->validate([
-        'theme_palette' => ['required', Rule::in(TenantThemePalettes::keys())],
+        'theme_palette' => ['sometimes', 'required', Rule::in(TenantThemePalettes::keys())],
         'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         'remove_logo' => ['nullable', 'boolean'],
     ]);
 
-    $updates = [
-        'theme_palette' => $data['theme_palette'],
-    ];
+    $updates = [];
+    if (isset($data['theme_palette']) && $data['theme_palette'] !== TenantThemePalettes::normalize($tenant->theme_palette)) {
+        $updates['theme_palette'] = $data['theme_palette'];
+    }
 
     if ($request->boolean('remove_logo') && $tenant?->logo) {
         Storage::disk('r2')->delete($tenant->logo);
@@ -303,20 +304,31 @@ public function updateThemePalette(Request $request)
 
     $tenant->update($updates);
 
+    if ($request->expectsJson()) {
+        return response()->json(['palette' => TenantThemePalettes::normalize($tenant->theme_palette)]);
+    }
+
     return redirect()
         ->route('client.mi-configuracion.index', ['tab' => 'apariencia'])
         ->with('success', 'Apariencia actualizada para todo el equipo.');
 }
 
-private function canManageTenantAppearance(User $user, ?Tenant $tenant): bool
+public function switchThemePalette(Request $request)
 {
-    if (!$tenant) {
-        return false;
+    $user = $request->user();
+    abort_unless($user->can('manage-tenant-appearance'), 403);
+
+    $data = $request->validate([
+        'theme_palette' => ['required', Rule::in(TenantThemePalettes::keys())],
+    ]);
+
+    $user->tenant->update($data);
+
+    if ($request->expectsJson()) {
+        return response()->json(['palette' => $data['theme_palette']]);
     }
 
-    return $this->isTenantAdmin($user)
-        || (int) $tenant->created_by === (int) $user->id
-        || strcasecmp((string) $tenant->email, (string) $user->email) === 0;
+    return back();
 }
 
 private function isTenantAdmin(User $user): bool
@@ -710,7 +722,7 @@ public function updateDocumentSettings(
 ) {
     $user = $request->user();
     $tenant = $user->tenant;
-    abort_unless($tenant && $this->canManageTenantAppearance($user, $tenant), 403);
+    abort_unless($tenant && $user->can('manage-tenant-appearance'), 403);
 
     $request->validate([
         'letterhead' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
@@ -782,7 +794,7 @@ public function destroyLetterhead(TenantDocumentSetting $tenantDocumentSetting)
 {
     $user = auth()->user();
     abort_unless($tenantDocumentSetting->tenant_id === $user->tenant_id, 404);
-    abort_unless($this->canManageTenantAppearance($user, $user->tenant), 403);
+    abort_unless($user->can('manage-tenant-appearance'), 403);
 
     if ($tenantDocumentSetting->letterhead_path) {
         $disk = $tenantDocumentSetting->letterhead_disk;
@@ -814,7 +826,7 @@ public function updateDocumentTemplate(
 ) {
     $user = $request->user();
     $tenant = $user->tenant;
-    abort_unless($tenant && $this->canManageTenantAppearance($user, $tenant), 403);
+    abort_unless($tenant && $user->can('manage-tenant-appearance'), 403);
     abort_unless(in_array($type, $templateService->types(), true), 404);
 
     $data = $request->validate([
@@ -862,7 +874,7 @@ public function restoreDocumentTemplate(
 ) {
     $user = $request->user();
     $tenant = $user->tenant;
-    abort_unless($tenant && $this->canManageTenantAppearance($user, $tenant), 403);
+    abort_unless($tenant && $user->can('manage-tenant-appearance'), 403);
     abort_unless(in_array($type, $templateService->types(), true), 404);
 
     TenantDocumentTemplate::query()

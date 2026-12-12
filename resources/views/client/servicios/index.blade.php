@@ -96,7 +96,7 @@
 
                 <div class="px-8 py-6 border-b theme-border-primary flex justify-between items-center theme-bg-primary text-white">
                     <div>
-                        <h3 class="text-lg font-black text-white tracking-tighter">Registrar Nuevo Artículo</h3>
+                        <h3 class="text-lg font-black text-white tracking-tighter">Registrar Nuevo</h3>
                         <p class="text-[11px] text-white/80 font-medium mt-0.5">Define si es un servicio o producto.</p>
                     </div>
                     <button type="button" @click="openForm = false" :disabled="loading" class="text-white/80 hover:text-white transition-colors">✕</button>
@@ -110,7 +110,7 @@
                 <div>
                     <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Tipo de Registro</label>
                     <select name="type" x-model="type" @change="if(type === 'service') { hasInventory = false; }" class="w-full text-xs font-semibold theme-text-heading bg-white border border-slate-200 rounded-xl px-4 py-2.5 focus:outline-none theme-input transition-colors">
-                        <option value="service">⚙️ Servicio (Consulta, Estética, Cirugía)</option>
+                        <option value="service">⚙️ Servicio </option>
                         <option value="product">📦 Producto (Medicamento, Accesorio, Alimento)</option>
                     </select>
                 </div>
@@ -189,7 +189,8 @@
     </div>
 
     {{-- LISTADO EN TABLA --}}
-    <div data-tour="services-list" class="bg-white border border-slate-200 rounded-[24px] shadow-sm overflow-hidden">
+    @fragment('live-table-search')
+    <div data-tour="services-list" x-data="liveTableSearch(@js($search))" class="bg-white border border-slate-200 rounded-[24px] shadow-sm overflow-hidden">
         <div class="p-5 border-b border-slate-100 bg-slate-50/50 space-y-3">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -198,9 +199,7 @@
                 </div>
                 <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-end">
                     <form method="GET" action="{{ route('client.servicios.index') }}" class="flex items-center gap-2">
-                        @if($search !== '')
-                            <input type="hidden" name="q" value="{{ $search }}">
-                        @endif
+                        <input type="hidden" name="q" :value="appliedQuery" value="{{ $search }}">
                         <label for="services-per-page" class="text-[10px] font-black uppercase tracking-widest text-slate-400">Mostrar</label>
                         <select id="services-per-page" name="per_page" onchange="this.form.submit()" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold theme-text-heading outline-none theme-input">
                             @foreach([15, 30, 50, 100] as $option)
@@ -214,25 +213,24 @@
                             Inventario
                         </a>
 
-                        <button data-tour="add-service" @click="openForm = true" class="inline-flex items-center justify-center gap-2 theme-button-dark px-5 py-3 rounded-xl font-bold text-xs tracking-wide shadow-sm transition-all whitespace-nowrap">
+                        <button type="button" data-tour="add-service" @click="openForm = true" class="inline-flex items-center justify-center gap-2 theme-surface-dark px-5 py-3 rounded-xl font-bold text-xs tracking-wide shadow-sm whitespace-nowrap theme-focus-primary theme-button-outline">
                             + Agregar al Catalogo
                         </button>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="overflow-x-auto">
+        <p x-show="searchMessage" x-text="searchMessage" x-cloak role="status" class="px-5 py-2 text-xs font-semibold text-slate-500"></p>
+        <div class="overflow-x-auto" :aria-busy="searchLoading">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="border-b theme-border-primary theme-bg-primary" >
+                    <tr class="border-b border-slate-100 theme-surface-dark">
                         <th class="px-6 py-3 text-[10px] font-black text-white uppercase tracking-widest">
-                            <form method="GET" action="{{ route('client.servicios.index') }}" class="relative w-full max-w-xs">
+                            <form method="GET" action="{{ route('client.servicios.index') }}" x-ref="liveSearchForm" @submit.prevent="queueSearch($refs.liveSearchInput.value, true)" class="relative w-full max-w-xs">
                                 <input type="hidden" name="per_page" value="{{ $perPage }}">
                                 <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 text-[10px]">🔍</span>
-                                <input type="text" name="q" value="{{ $search }}" placeholder="Buscar articulo..." aria-label="Buscar articulo" class="w-full rounded-lg border border-white/10 bg-white py-2 pl-8 pr-8 text-[10px] font-bold text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all focus:border-white focus:ring-2 focus:ring-white/20">
-                                @if($search !== '')
-                                    <a href="{{ route('client.servicios.index', ['per_page' => $perPage]) }}" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-rose-500 text-xs font-black">x</a>
-                                @endif
+                                <input type="text" name="q" x-ref="liveSearchInput" @input="queueSearch($event.target.value)" value="{{ $search }}" placeholder="Buscar articulo..." aria-label="Buscar articulo" class="w-full rounded-lg border border-white/10 bg-white py-2 pl-8 pr-8 text-[10px] font-bold text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all focus:border-white focus:ring-2 focus:ring-white/20">
+                                <button type="button" x-show="typedQuery !== ''" x-cloak @click="clearSearch()" aria-label="Limpiar búsqueda" class="absolute inset-y-0 right-0 flex items-center pr-3 text-xs font-black text-slate-400 hover:text-rose-500">x</button>
                             </form>
                         </th>
                         <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">SKU</th>
@@ -244,9 +242,9 @@
                         <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest text-right">Acciones</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody data-live-search-results class="divide-y divide-slate-100">
                     @forelse($items as $item)
-                        <tr class="hover:bg-slate-50/50 transition-colors">
+                        <tr class="theme-table-row transition-colors">
                             {{-- Nombre e Icono --}}
                             <td class="px-6 py-4">
                                 <div class="flex items-center gap-3">
@@ -254,7 +252,7 @@
                                         {{ $item->type === 'service' ? '⚙️' : '📦' }}
                                     </div>
                                     <div>
-                                        <span class="text-xs font-bold theme-text-heading block">{{ $item->name }}</span>
+                                        <a href="{{ route('client.servicios.show', $item) }}" class="block text-xs font-bold theme-text-heading theme-table-detail-link transition-colors">{{ $item->name }}</a>
                                         @if($item->description)
                                             <span class="text-[10px] text-slate-400 font-medium block max-w-xs truncate">{{ $item->description }}</span>
                                         @endif
@@ -318,18 +316,7 @@
     <form action="{{ route('client.servicios.toggle', $item) }}" method="POST">
         @csrf
         @method('PATCH')
-        <button type="submit" 
-                class="flex items-center gap-2 group focus:outline-none"
-                title="{{ $item->is_active ? 'Click para Inhabilitar' : 'Click para Habilitar' }}">
-            
-            <div class="w-10 h-6 flex items-center p-1 rounded-full transition-colors duration-300 {{ $item->is_active ? 'theme-bg-primary' : 'bg-slate-300' }}">
-                <div class="w-4 h-4 bg-white rounded-full shadow-sm transition-transform duration-300 transform {{ $item->is_active ? 'translate-x-4' : 'translate-x-0' }}"></div>
-            </div>
-            
-            <span class="text-[10px] font-bold uppercase tracking-wider {{ $item->is_active ? 'theme-text-primary-strong' : 'text-slate-400' }}">
-                {{ $item->is_active ? 'Activo' : 'Inactivo' }}
-            </span>
-        </button>
+        @include('client.partials.table-status-switch', ['isActive' => $item->is_active, 'statusName' => 'Estado de ' . $item->name])
     </form>
 </td>
 
@@ -353,12 +340,13 @@
             </table>
         </div>
         <div class="border-t border-slate-100 px-5 py-4">
-            <div class="dynamic-pagination max-w-full overflow-x-auto">
+            <div data-live-search-pagination class="dynamic-pagination max-w-full overflow-x-auto">
                 {{ $items->links() }}
             </div>
         </div>
 
     </div>
+    @endfragment
 
 </div>
 @endsection

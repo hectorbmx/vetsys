@@ -29,7 +29,7 @@
                         <img src="{{ route('client.animal-report-images.show', $image) }}" alt="{{ $image->original_name }}" class="aspect-square w-full object-cover">
                         <div class="p-2">
                             <p class="truncate text-[10px] font-semibold text-slate-500">{{ $image->original_name }}</p>
-                            <form action="{{ route('client.animal-report-images.destroy', $image) }}" method="POST" class="mt-2" onsubmit="return confirm('Eliminar esta imagen?')">
+                            <form action="{{ route('client.animal-report-images.destroy', $image) }}" method="POST" class="mt-2" data-confirm="¿Eliminar esta imagen?" data-confirm-danger>
                                 @csrf @method('DELETE')
                                 <button class="text-[9px] font-black uppercase tracking-widest text-rose-600">Eliminar</button>
                             </form>

@@ -299,6 +299,7 @@ Route::middleware(['auth', 'access.web', 'tenant.plan', 'check.tenant.subscripti
         Route::get('mi-configuracion/stripe-connect/return', [StripeConnectController::class, 'return'])->name('stripe-connect.return');
         Route::patch('mi-configuracion', [ClientConfiguracionController::class, 'update'])->name('mi-configuracion.update');
         Route::patch('mi-configuracion/apariencia', [ClientConfiguracionController::class, 'updateThemePalette'])->name('mi-configuracion.appearance.update');
+        Route::patch('mi-configuracion/apariencia/modo', [ClientConfiguracionController::class, 'switchThemePalette'])->name('mi-configuracion.appearance.switch');
         Route::patch('mi-configuracion/pantalla-inicio', [ClientConfiguracionController::class, 'updateHomeRoute'])->name('mi-configuracion.home-route.update');
         Route::patch('mi-configuracion/modo-cobranza', [ClientConfiguracionController::class, 'updateBillingMode'])->name('mi-configuracion.billing-mode.update');
         Route::patch('mi-configuracion/modulos-menu', [ClientConfiguracionController::class, 'updateMenuModules'])->name('mi-configuracion.menu-modules.update');

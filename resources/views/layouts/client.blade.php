@@ -16,10 +16,14 @@
 @php
     $layoutTenant = auth()->user()?->tenant;
     $layoutThemePalette = \App\Support\TenantThemePalettes::normalize($layoutTenant?->theme_palette);
+    $layoutContentPalette = $__env->hasSection('preserve-content-palette') ? 'ocean' : $layoutThemePalette;
+    $nextThemePalette = $layoutThemePalette === 'dark' ? 'ocean' : 'dark';
+    $nextThemeLabel = $nextThemePalette === 'dark' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro';
     $layoutTenantLogoUrl = $layoutTenant?->logoUrl();
 @endphp
-<body class="bg-slate-50 min-h-screen text-slate-900"
+<body class="client-panel bg-slate-50 min-h-screen text-slate-900"
       data-theme-palette="{{ $layoutThemePalette }}"
+      data-theme-sync
       x-data="{ sidebarOpen: false }"
       @hasSection('contextual-tour') data-contextual-tour="@yield('contextual-tour')" @endif>
 {{-- Toast de Notificacion Global --}}
@@ -179,7 +183,7 @@
         class="sidebar-transition flex-1 flex flex-col min-w-0">
 
         {{-- Topbar con Blur y Boton Toggle --}}
-        <header class="h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-40">
+        <header class="client-topbar min-h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 flex flex-wrap items-center justify-between gap-y-2 px-3 py-2 sticky top-0 z-40 sm:px-6 2xl:h-16 2xl:flex-nowrap 2xl:py-0">
             <div class="flex items-center gap-4">
                 {{-- BOTON DE COLAPSO (TOGGLE) --}}
                 <button
@@ -187,7 +191,7 @@
                     @click="sidebarOpen = !sidebarOpen"
                     :aria-label="sidebarOpen ? 'Cerrar menu lateral' : 'Abrir menu lateral'"
                     :title="sidebarOpen ? 'Cerrar menu lateral' : 'Abrir menu lateral'"
-                    class="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-50 px-3 border border-slate-200 text-slate-600 hover:bg-slate-100 transition-all outline-none theme-focus-primary">
+                    class="client-chrome-control inline-flex h-10 items-center gap-2 rounded-xl bg-slate-50 px-3 border border-slate-200 text-slate-600 hover:bg-slate-100 transition-all outline-none theme-focus-primary">
                     <svg x-show="sidebarOpen" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
                     </svg>
@@ -198,15 +202,40 @@
                 </button>
                 
                 {{-- Breadcrumb Dinamico --}}
-                <nav class="flex text-xs font-medium text-slate-400 uppercase tracking-widest" aria-label="Breadcrumb">
+                <nav class="client-chrome-muted flex text-xs font-medium text-slate-400 uppercase tracking-widest" aria-label="Breadcrumb">
                     <span>Panel</span>
                     <span class="mx-2">/</span>
-                    <span class="text-slate-900">@yield('title', 'Dashboard')</span>
+                    <span class="client-chrome-heading text-slate-900">@yield('title', 'Dashboard')</span>
                 </nav>
             </div>
 
+            <nav aria-label="Accesos rápidos superiores"
+                 class="order-last flex w-full min-w-0 items-center gap-2 overflow-x-auto py-1 whitespace-nowrap md:justify-center 2xl:order-none 2xl:mx-3 2xl:w-auto 2xl:overflow-visible">
+                @include('client.partials.navigation-shortcuts')
+            </nav>
+
             {{-- Informacion de usuario en el costado derecho --}}
             <div class="flex items-center gap-3">
+                @can('manage-tenant-appearance')
+                    <form method="POST" action="{{ route('client.mi-configuracion.appearance.switch') }}" data-theme-switch class="relative">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="theme_palette" value="{{ $nextThemePalette }}">
+                        <button type="submit" title="{{ $nextThemeLabel }}" aria-label="{{ $nextThemeLabel }}"
+                                class="client-chrome-control inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition-colors theme-focus-primary">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <g data-theme-icon="dark" @if($nextThemePalette !== 'dark') style="display: none" @endif>
+                                    <path d="M20.99 13.34A9 9 0 0 1 10.66 3.01 9 9 0 1 0 20.99 13.34Z"/>
+                                </g>
+                                <g data-theme-icon="ocean" @if($nextThemePalette !== 'ocean') style="display: none" @endif>
+                                    <circle cx="12" cy="12" r="4"/>
+                                    <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/>
+                                </g>
+                            </svg>
+                        </button>
+                        <p data-theme-error hidden role="alert" class="client-chrome-surface absolute right-0 top-full z-50 mt-2 w-48 rounded-lg border border-slate-200 bg-white p-2 text-xs font-semibold text-slate-700 shadow-md"></p>
+                    </form>
+                @endcan
                 <button type="button"
                         data-tour-launch
                         hidden
@@ -217,56 +246,7 @@
                     <span class="hidden md:inline text-[10px] font-black uppercase tracking-widest">Guia</span>
                 </button>
 
-                <div class="relative" x-data="{ notificationsOpen: false }">
-                    <button type="button"
-                            data-tour="notifications"
-                            @click="notificationsOpen = !notificationsOpen"
-                            class="relative inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 transition-all outline-none {{ ($layoutUnreadNotificationsCount ?? 0) > 0 ? 'bg-rose-50 border-rose-200 text-rose-700 shadow-sm' : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600' }}">
-                        <span class="text-base leading-none">&#128276;</span>
-                        {{-- <span class="hidden md:inline text-[10px] font-black uppercase tracking-widest">Notificaciones</span> --}}
-                        @if(($layoutUnreadNotificationsCount ?? 0) > 0)
-                            <span class="ml-1 min-w-[20px] h-5 rounded-full bg-rose-600 px-1.5 text-[10px] font-black text-white flex items-center justify-center">
-                                {{ $layoutUnreadNotificationsCount > 9 ? '9+' : $layoutUnreadNotificationsCount }}
-                            </span>
-                        @endif
-                    </button>
-
-                    <div x-show="notificationsOpen"
-                         @click.outside="notificationsOpen = false"
-                         x-transition
-                         x-cloak
-                         class="absolute right-0 mt-3 w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl z-50">
-                        <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3">
-                            <div>
-                                <p class="text-xs font-black theme-text-heading uppercase tracking-widest">Notificaciones</p>
-                                <p class="text-[11px] font-semibold text-slate-400">{{ $layoutUnreadNotificationsCount ?? 0 }} sin leer</p>
-                            </div>
-                            <a href="{{ route('client.notifications.index') }}" class="text-[10px] font-black uppercase tracking-widest theme-link-primary">Ver todas</a>
-                        </div>
-
-                        <div class="max-h-96 overflow-y-auto divide-y divide-slate-100">
-                            @forelse(($layoutNotifications ?? collect()) as $notification)
-                                <a href="{{ route('client.notifications.open', $notification) }}" class="block px-4 py-3 hover:bg-slate-50 transition-colors {{ $notification->read_at ? '' : 'theme-bg-primary-soft' }}">
-                                    <div class="flex items-start justify-between gap-3">
-                                        <div>
-                                            <p class="text-xs font-black theme-text-heading">{{ $notification->title }}</p>
-                                            <p class="text-[11px] font-semibold text-slate-500 mt-1 leading-5">{{ $notification->body }}</p>
-                                            <p class="text-[10px] font-bold text-slate-400 mt-2">{{ $notification->created_at->diffForHumans() }}</p>
-                                        </div>
-                                        @if(!$notification->read_at)
-                                            <span class="mt-1 h-2 w-2 rounded-full theme-bg-primary flex-shrink-0"></span>
-                                        @endif
-                                    </div>
-                                </a>
-                            @empty
-                                <div class="px-4 py-8 text-center">
-                                    <p class="text-xs font-black theme-text-heading">Sin notificaciones</p>
-                                    <p class="text-[11px] font-semibold text-slate-400 mt-1">Aqui apareceran avisos de telemedicina y otros eventos.</p>
-                                </div>
-                            @endforelse
-                        </div>
-                    </div>
-                </div>
+                @include('client.partials.notification-menu')
 
                 <div class="flex items-center gap-2.5" x-data="{ uploadingAvatar: false }">
                     <form method="POST" action="{{ route('client.mi-configuracion.own-avatar.update') }}" enctype="multipart/form-data" @submit="uploadingAvatar = true">
@@ -281,13 +261,13 @@
                         </button>
                     </form>
                     <div x-show="uploadingAvatar" x-cloak class="fixed inset-0 z-[90] grid place-items-center theme-overlay backdrop-blur-md" role="status" aria-live="polite">
-                        <div class="rounded-3xl bg-white px-10 py-8 text-center shadow-2xl">
+                        <div class="client-chrome-surface rounded-3xl bg-white px-10 py-8 text-center shadow-2xl">
                             <div class="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-teal-500"></div>
                             <p class="mt-4 text-sm font-black theme-text-heading">Actualizando imagen...</p>
                         </div>
                     </div>
                     <div class="text-right hidden sm:block">
-                        <p class="text-xs font-bold text-slate-900 leading-none">{{ auth()->user()->name }}</p>
+                        <p class="client-chrome-heading text-xs font-bold text-slate-900 leading-none">{{ auth()->user()->name }}</p>
                         <p class="text-[10px] mt-1 uppercase tracking-wider font-semibold theme-text-primary">
                             {{ auth()->user()->tenant->name ?? '' }}
                         </p>
@@ -296,67 +276,8 @@
             </div>
         </header>
 
-        {{-- Accesos principales globales --}}
-        <div class="border-b border-slate-200 bg-slate-50/80 px-6 py-2">
-            <div class="mx-auto grid max-w-7xl grid-cols-1 gap-3 md:grid-cols-4">
-                <a href="{{ route('client.customers.index') }}"
-                   class="group rounded-xl border border-slate-200 bg-white/80 px-4 py-2.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-teal-200 hover:bg-teal-50 hover:shadow-md">
-                    <div class="flex items-center justify-center gap-3 text-center">
-                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-slate-500 transition-all group-hover:bg-white group-hover:text-teal-700">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-5 w-5" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
-                            </svg>
-                        </span>
-                        <span>
-                            <span class="block text-[11px] font-black uppercase tracking-widest theme-text-heading">Clientes</span>
-                            <span class="mt-0.5 block text-[10px] font-semibold text-slate-400">Base de propietarios</span>
-                        </span>
-                    </div>
-                </a>
-
-                <a href="{{ route('client.animals.index') }}"
-                   class="group rounded-xl border border-slate-200 bg-white/80 px-4 py-2.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-teal-200 hover:bg-teal-50 hover:shadow-md">
-                    <div class="flex items-center justify-center gap-3 text-center">
-                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-lg text-slate-500 transition-all group-hover:bg-white group-hover:text-teal-700">
-                            🐎
-                        </span>
-                        <span>
-                            <span class="block text-[11px] font-black uppercase tracking-widest theme-text-heading">Caballos</span>
-                            <span class="mt-0.5 block text-[10px] font-semibold text-slate-400">Caballos activos</span>
-                        </span>
-                    </div>
-                </a>
-
-                <a href="{{ route('client.budgets.index') }}"
-                   class="group rounded-xl border border-slate-200 bg-white/80 px-4 py-2.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-teal-200 hover:bg-teal-50 hover:shadow-md">
-                    <div class="flex items-center justify-center gap-3 text-center">
-                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-lg text-slate-500 transition-all group-hover:bg-white group-hover:text-teal-700">
-                            &#128196;
-                        </span>
-                        <span>
-                            <span class="block text-[11px] font-black uppercase tracking-widest theme-text-heading">Presupuestos</span>
-                            <span class="mt-0.5 block text-[10px] font-semibold text-slate-400">Cotizaciones por paciente</span>
-                        </span>
-                    </div>
-                </a>
-
-                <a href="{{ route('client.servicios.index') }}"
-                   class="group rounded-xl border border-slate-200 bg-white/80 px-4 py-2.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-teal-200 hover:bg-teal-50 hover:shadow-md">
-                    <div class="flex items-center justify-center gap-3 text-center">
-                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-lg text-slate-500 transition-all group-hover:bg-white group-hover:text-teal-700">
-                            &#128137;
-                        </span>
-                        <span>
-                            <span class="block text-[11px] font-black uppercase tracking-widest theme-text-heading">Servicios</span>
-                            <span class="mt-0.5 block text-[10px] font-semibold text-slate-400">Catalogo de cobros</span>
-                        </span>
-                    </div>
-                </a>
-            </div>
-        </div>
-
         {{-- Contenedor Principal de Vistas --}}
-        <main class="p-8 flex-1">
+        <main class="client-content app-tables flex-1 @hasSection('compact-content-top') px-8 pb-8 pt-3 @else p-8 @endif" data-theme-palette="{{ $layoutContentPalette }}" @unless($__env->hasSection('preserve-content-palette')) data-theme-sync @endunless>
             <div class="max-w-7xl mx-auto">
                 @yield('content')
             </div>

@@ -2,7 +2,8 @@
     {{-- MODAL GENERAR CORTE --}}
     <div x-show="statementModal"
          x-transition
-         class="fixed inset-0 z-50 overflow-y-auto"
+         class="customer-finance fixed inset-0 z-50 overflow-y-auto"
+         data-theme-sync @if(\App\Support\TenantThemePalettes::normalize(auth()->user()?->tenant?->theme_palette) === 'dark') data-theme-palette="dark" @endif
          style="display: none;">
         <div class="flex min-h-screen items-center justify-center px-4 text-center sm:p-0">
             <div class="fixed inset-0 theme-overlay backdrop-blur-sm" @click="closeStatementModal()"></div>
@@ -128,7 +129,7 @@
                         <input type="hidden" name="date_to" :value="statementForm.date_to">
                         <button type="submit"
                                 :disabled="!statementPreview || statementPreview.services_count <= 0"
-                                class="rounded-xl bg-slate-700 px-5 py-3 text-xs font-bold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40">
+                                class="rounded-xl bg-slate-700 px-5 py-3 text-xs font-bold text-white theme-button-outline disabled:cursor-not-allowed disabled:opacity-40">
                             Generar corte
                         </button>
                     </form>

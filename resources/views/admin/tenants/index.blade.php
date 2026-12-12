@@ -22,7 +22,7 @@
         </div>
 
         <a href="{{ route('admin.tenants.create') }}"
-           class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-6 py-3.5 text-sm font-black text-white hover:bg-slate-800 transition-all shadow-lg shadow-slate-200 group">
+           class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-6 py-3.5 text-sm font-black text-white transition-all shadow-lg shadow-slate-200 group theme-button-outline">
             <span class="text-lg group-hover:rotate-90 transition-transform">+</span>
             NUEVO CLIENTE
         </a>
@@ -89,7 +89,7 @@
                                         {{ substr($tenant->name, 0, 1) }}
                                     </div>
                                     <div>
-                                        <p class="font-black text-[#0F172A] text-base leading-tight">{{ $tenant->name }}</p>
+                                        <a href="{{ route('admin.tenants.show', $tenant) }}" class="font-black text-[#0F172A] text-base leading-tight theme-table-detail-link transition-colors">{{ $tenant->name }}</a>
                                         <p class="text-[11px] text-slate-400 font-medium uppercase tracking-tighter mt-0.5">{{ $tenant->business_name ?? 'Persona Física' }}</p>
                                     </div>
                                 </div>
@@ -133,7 +133,7 @@
                             <td class="px-6 py-5 text-right">
                                 <div class="flex items-center justify-end gap-1">
                                     @if($hasPendingPayment && $hasTenantEmail)
-                                        <form method="POST" action="{{ route('admin.tenants.pending-payment-reminder', $tenant) }}" onsubmit="return confirm('¿Enviar recordatorio de pago a este cliente?')">
+                                        <form method="POST" action="{{ route('admin.tenants.pending-payment-reminder', $tenant) }}" data-confirm="¿Enviar recordatorio de pago a este cliente?" data-confirm-title="Enviar recordatorio" data-confirm-label="Enviar">
                                             @csrf
                                             <button type="submit"
                                                     class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:bg-[#38B2AC]/10 hover:text-[#0F172A] transition-all"

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Support\LiveTableSearch;
 use App\Http\Controllers\Controller;
 use App\Models\CatalogItem;
 use App\Models\NoteDetail;
@@ -86,14 +87,14 @@ class CatalogItemController extends Controller
         }
 
 
-        return view('client.servicios.index', compact(
+        return LiveTableSearch::respond($request, view('client.servicios.index', compact(
             'items',
             'search',
             'perPage',
             'starProduct',
             'inventoryProductsCount',
             'lastCatalogItemMovement'
-        ));
+        )));
     }
 
     public function inventoryIndex()

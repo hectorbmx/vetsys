@@ -113,7 +113,7 @@
             </div>
 
             <button type="submit"
-                    class="w-full rounded-xl bg-slate-900 px-6 py-3.5 text-sm font-black text-white hover:bg-slate-800 transition">
+                    class="w-full rounded-xl bg-slate-900 px-6 py-3.5 text-sm font-black text-white transition theme-button-outline">
                 Activar cuenta
             </button>
 

@@ -58,7 +58,7 @@
             </div>
             @if($readiness['ready'])
                 <button type="button" @click="manualOpen = true"
-                        class="rounded-xl theme-surface-dark px-5 py-3 text-[10px] font-black uppercase tracking-widest shadow-lg">
+                        class="rounded-xl theme-surface-dark px-5 py-3 text-[10px] font-black uppercase tracking-widest shadow-lg theme-button-outline">
                     + Cita manual
                 </button>
             @endif
@@ -247,7 +247,7 @@
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" @click="manualOpen = false" class="rounded-xl border border-slate-200 px-5 py-3 text-xs font-black text-slate-500">Cancelar</button>
-                    <button type="submit" class="rounded-xl theme-surface-dark px-5 py-3 text-xs font-black">Crear cita confirmada</button>
+                    <button type="submit" class="rounded-xl theme-surface-dark px-5 py-3 text-xs font-black theme-button-outline">Crear cita confirmada</button>
                 </div>
             </form>
         </div>

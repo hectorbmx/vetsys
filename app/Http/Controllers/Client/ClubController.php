@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Support\LiveTableSearch;
 use App\Http\Controllers\Controller;
 use App\Models\Animal;
 use App\Models\Club;
@@ -45,7 +46,7 @@ class ClubController extends Controller
             ->where('tenant_id', $tenantId)
             ->get();
 
-        return view('client.clubes.index', compact('clubs', 'animals', 'activeClubsCount', 'perPage'));
+        return LiveTableSearch::respond($request, view('client.clubes.index', compact('clubs', 'animals', 'activeClubsCount', 'perPage')));
     }
 
     public function toggleStatus(Club $club)

@@ -100,7 +100,8 @@
     @endif
 
     {{-- CONTENEDOR DE BASE DE DATOS --}}
-    <div data-tour="customers-list" class="bg-white border border-slate-200 rounded-[24px] shadow-sm overflow-hidden">
+    @fragment('live-table-search')
+    <div data-tour="customers-list" x-data="liveTableSearch(@js(request('q', '')))" class="bg-white border border-slate-200 rounded-[24px] shadow-sm overflow-hidden">
         
         <div class="p-5 border-b border-slate-100 bg-slate-50/50 space-y-3">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -111,9 +112,7 @@
                 
                 <div class="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-end">
                     <form method="GET" action="{{ route('client.customers.index') }}" class="flex items-center gap-2">
-                        @if(request()->filled('q'))
-                            <input type="hidden" name="q" value="{{ request('q') }}">
-                        @endif
+                        <input type="hidden" name="q" :value="appliedQuery" value="{{ request('q') }}">
                         @if(request()->filled('status'))
                             <input type="hidden" name="status" value="{{ request('status') }}">
                         @endif
@@ -132,7 +131,7 @@
                         <span class="text-[10px] font-bold text-slate-400">filas</span>
                     </form>
 
-                    <button data-tour="add-customer" @click="customerModal = true" class="inline-flex items-center justify-center gap-2 theme-surface-dark px-5 py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow-lg theme-shadow-primary hover:shadow-xl hover:-translate-y-0.5 theme-hover-bg-primary transition-all duration-300 group whitespace-nowrap">
+                    <button data-tour="add-customer" @click="customerModal = true" class="inline-flex items-center justify-center gap-2 theme-surface-dark px-5 py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow-lg theme-shadow-primary hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 group whitespace-nowrap theme-button-outline">
                         <span class="flex items-center justify-center w-4 h-4 rounded-full theme-bg-primary text-white text-xs font-black transition-transform group-hover:scale-125 group-hover:rotate-90 duration-300">+</span>
                         Nuevo Cliente
                     </button>
@@ -163,12 +162,13 @@
                 ];
             };
         @endphp
-        <div class="overflow-x-auto">
+        <p x-show="searchMessage" x-text="searchMessage" x-cloak role="status" class="px-5 py-2 text-xs font-semibold text-slate-500"></p>
+        <div class="overflow-x-auto" :aria-busy="searchLoading">
             <table class="w-full text-left border-collapse">
        <thead>
 <tr class="theme-surface-dark text-center">
         <th class="px-6 py-3 text-[10px] font-black text-white uppercase tracking-widest">
-            <form method="GET" action="{{ route('client.customers.index') }}" class="relative mx-auto w-full max-w-xs">
+            <form method="GET" action="{{ route('client.customers.index') }}" x-ref="liveSearchForm" @submit.prevent="queueSearch($refs.liveSearchInput.value, true)" class="relative mx-auto w-full max-w-xs">
                 <input type="hidden" name="per_page" value="{{ $perPage }}">
                 @if(request('status'))
                     <input type="hidden" name="status" value="{{ request('status') }}">
@@ -180,16 +180,15 @@
                     <input type="hidden" name="direction" value="{{ request('direction') }}">
                 @endif
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 text-[10px]">🔍</span>
-                <input type="text" name="q" value="{{ request('q') }}" placeholder="Buscar cliente..." aria-label="Buscar cliente" class="w-full rounded-lg border border-white/10 bg-white py-2 pl-8 pr-8 text-[10px] font-bold text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all focus:border-white focus:ring-2 focus:ring-white/20">
-                @if(request()->filled('q') || request()->filled('status'))
-                    <a href="{{ route('client.customers.index', ['per_page' => $perPage]) }}" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-rose-500 text-xs font-black">x</a>
-                @endif
+                <input type="text" name="q" value="{{ request('q') }}" x-ref="liveSearchInput" @input="queueSearch($event.target.value)" placeholder="Buscar cliente..." aria-label="Buscar cliente" class="w-full rounded-lg border border-white/10 bg-white py-2 pl-8 pr-8 text-[10px] font-bold text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all focus:border-white focus:ring-2 focus:ring-white/20">
+                <button type="button" x-show="typedQuery !== ''" x-cloak @click="clearSearch()" aria-label="Limpiar búsqueda" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-rose-500 text-xs font-black">x</button>
             </form>
         </th>
         {{-- <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">Contacto</th> --}}
         <th class="px-6 py-4 text-[10px] font-black uppercase tracking-widest">
             @php($animalSort = $sortIndicator('animals_count'))
             <a href="{{ $sortLink('animals_count') }}"
+               data-live-search-sort="animals_count"
                class="inline-flex items-center justify-center gap-2 rounded-lg px-2 py-1 transition-colors {{ $sortColumn === 'animals_count' ? 'text-white bg-white/15' : 'text-white hover:bg-white/10' }}"
                title="Ordenar por caballos">
                 <span>Caballos</span>
@@ -205,6 +204,7 @@
         <th class="px-6 py-4 text-[10px] font-black uppercase tracking-widest">
             @php($debtSort = $sortIndicator('general_debt'))
             <a href="{{ $sortLink('general_debt') }}"
+               data-live-search-sort="general_debt"
                class="inline-flex items-center justify-center gap-2 rounded-lg px-2 py-1 transition-colors {{ $sortColumn === 'general_debt' ? 'text-white bg-white/15' : 'text-white hover:bg-white/10' }}"
                title="Ordenar por saldos">
                 <span>Saldos</span>
@@ -220,14 +220,14 @@
         <th class="px-6 py-4 text-[10px] font-black text-white uppercase tracking-widest">Estatus</th>
     </tr>
 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody data-live-search-results class="divide-y divide-slate-100">
                     @forelse($customers as $customer)
-                        <tr class="hover:bg-slate-50/60 transition-colors text-center">
+                        <tr class="theme-table-row transition-colors text-center">
                             {{-- Nombre Completo usando el Accessor de tu Modelo --}}
                             <td class="px-6 py-2">
                                 <div>
                                     <a href="{{ route('client.customers.show', $customer->id) }}"
-                                       class="text-sm font-bold theme-text-heading leading-tight theme-hover-text-primary transition-colors"
+                                       class="text-sm font-bold theme-text-heading leading-tight theme-table-detail-link transition-colors"
                                        title="Ver ficha de {{ $customer->full_name }}">
                                         {{ $customer->full_name }}
                                     </a>
@@ -310,14 +310,7 @@
                                 <form action="{{ route('client.customers.toggle', $customer->id) }}" method="POST">
                                     @csrf
                                     @method('PATCH')
-                                    <button type="submit"
-                                            class="inline-flex items-center justify-center group focus:outline-none"
-                                            title="{{ $customer->status === 'active' ? 'Click para inactivar' : 'Click para activar' }}"
-                                            aria-label="{{ $customer->status === 'active' ? 'Cliente activo. Click para inactivar' : 'Cliente inactivo. Click para activar' }}">
-                                        <div class="w-8 h-5 flex items-center p-1 rounded-full transition-colors duration-300 {{ $customer->status === 'active' ? 'bg-emerald-500' : 'bg-slate-300' }}">
-                                            <div class="w-3 h-3 bg-white rounded-full shadow-sm transition-transform duration-300 transform {{ $customer->status === 'active' ? 'translate-x-3' : 'translate-x-0' }}"></div>
-                                        </div>
-                                    </button>
+                                    @include('client.partials.table-status-switch', ['isActive' => $customer->status === 'active', 'statusName' => 'Estado de ' . $customer->full_name])
                                 </form>
                             </td>
                             {{-- Acceso app/web: se conserva para reactivarlo en una fase futura.
@@ -346,7 +339,7 @@
                         {{-- Estado vacío si la consulta no devuelve nada --}}
                         <tr>
                             <td colspan="{{ $usesMonthlyCutoffBilling ? 6 : 5 }}" class="px-6 py-12 text-center">
-                                <p class="text-sm font-bold text-slate-400">No se encontraron clientes registrados en este Tenant.</p>
+                                <p class="text-sm font-bold text-slate-400">{{ request()->filled('q') ? 'No se encontraron clientes que coincidan con la búsqueda.' : 'No se encontraron clientes registrados en esta clínica.' }}</p>
                             </td>
                         </tr>
                     @endforelse
@@ -354,12 +347,13 @@
             </table>
         </div>
         <div class="border-t border-slate-100 px-5 py-4">
-            <div class="dynamic-pagination max-w-full overflow-x-auto">
+            <div data-live-search-pagination class="dynamic-pagination max-w-full overflow-x-auto">
                 {{ $customers->links() }}
             </div>
         </div>
 
     </div>
+    @endfragment
 
     @include('client.customers.partials.statement-modal')
 
@@ -417,7 +411,7 @@
                     </div>
                     <div class="px-8 py-6 bg-slate-50 flex items-center justify-end gap-3 border-t border-slate-100">
                         <button type="button" @click="customerModal = false" :disabled="loading" class="text-xs font-black uppercase tracking-widest text-slate-400 hover:text-slate-600">Cancelar</button>
-                        <button type="submit" :disabled="loading" class="theme-surface-dark px-6 py-3.5 rounded-xl text-white font-black text-[10px] uppercase tracking-[0.2em] hover:bg-slate-800 shadow-lg">Guardar Registro</button>
+                        <button type="submit" :disabled="loading" class="theme-surface-dark px-6 py-3.5 rounded-xl text-white font-black text-[10px] uppercase tracking-[0.2em] shadow-lg theme-button-outline">Guardar Registro</button>
                     </div>
                 </form>
             </div>

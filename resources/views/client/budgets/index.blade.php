@@ -77,7 +77,7 @@
                         <span class="text-[10px] font-bold text-slate-400">filas</span>
                     </form>
 
-                    <a href="{{ route('client.budgets.create') }}" class="inline-flex items-center justify-center gap-2 theme-surface-dark px-5 py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow-lg theme-shadow-primary hover:shadow-xl hover:-translate-y-0.5 theme-hover-bg-primary transition-all duration-300 whitespace-nowrap">
+                    <a href="{{ route('client.budgets.create') }}" class="inline-flex items-center justify-center gap-2 theme-surface-dark px-5 py-3.5 rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow-lg theme-shadow-primary hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 whitespace-nowrap theme-button-outline">
                         <span class="flex h-4 w-4 items-center justify-center rounded-full theme-bg-primary text-xs font-black text-white">+</span>
                         Nuevo presupuesto
                     </a>
@@ -122,12 +122,12 @@
                         @endphp
                         <tr class="transition-colors hover:bg-slate-50/60">
                             <td class="px-6 py-4">
-                                <p class="text-xs font-mono font-black theme-text-heading">{{ $budget->folio }}</p>
+                                <a href="{{ route('client.budgets.show', $budget) }}" class="text-xs font-mono font-black theme-text-heading theme-table-detail-link transition-colors">{{ $budget->folio }}</a>
                                 <p class="mt-1 text-[10px] font-semibold text-slate-400">{{ $budget->budget_date?->format('d/m/Y') }}</p>
                             </td>
                             <td class="px-6 py-4">
                                 @if($budget->customer)
-                                    <a href="{{ route('client.customers.show', $budget->customer) }}" class="block text-xs font-black theme-text-heading theme-hover-text-primary hover:underline">
+                                    <a href="{{ route('client.customers.show', $budget->customer) }}" class="block text-xs font-black theme-text-heading theme-table-detail-link transition-colors">
                                         {{ $budget->customer->full_name }}
                                     </a>
                                     <span class="mt-1 block text-[10px] font-semibold text-slate-400">{{ $budget->customer->phone ?? $budget->customer->email ?? 'Sin contacto' }}</span>
@@ -161,7 +161,7 @@
                                             <path d="M6 2h8l4 4v16H6V2Zm7 1.5V7h3.5L13 3.5ZM8.5 12.5h1.25c1.2 0 2 .7 2 1.75s-.8 1.75-2 1.75H9v2H7.5v-5.5h1Zm.5 2.25h.65c.38 0 .62-.18.62-.5s-.24-.5-.62-.5H9v1Zm3.25-2.25h1.4c1.72 0 2.85 1.03 2.85 2.75S15.37 18 13.65 18h-1.4v-5.5Zm1.5 4.2c.78-.02 1.25-.52 1.25-1.45s-.47-1.43-1.25-1.45v2.9Zm3.25-4.2h3.5v1.3H18.5v.9h1.75V16H18.5v2H17v-5.5Z"/>
                                         </svg>
                                     </a>
-                                    <form action="{{ route('client.budgets.destroy', $budget) }}" method="POST" onsubmit="return confirm('Eliminar este presupuesto? Esta accion no se puede deshacer.');">
+                                    <form action="{{ route('client.budgets.destroy', $budget) }}" method="POST" data-confirm="¿Eliminar este presupuesto? Esta acción no se puede deshacer." data-confirm-danger>
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600 transition-colors hover:bg-rose-100 hover:text-rose-700" title="Eliminar presupuesto">

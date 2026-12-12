@@ -28,7 +28,7 @@
         </div>
 
         <a href="{{ route('admin.planes.create') }}"
-           class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-6 py-3.5 text-xs font-black text-white hover:bg-slate-800 transition-all shadow-lg shadow-slate-200 uppercase tracking-widest">
+           class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-6 py-3.5 text-xs font-black text-white transition-all shadow-lg shadow-slate-200 uppercase tracking-widest theme-button-outline">
             <span>+</span>
             NUEVO PLAN
         </a>
@@ -67,7 +67,7 @@
                                         💎
                                     </div>
                                     <div>
-                                        <p class="font-black text-[#0F172A] text-lg leading-tight">{{ $plan->name }}</p>
+                                        <a href="{{ route('admin.planes.edit', $plan) }}" class="font-black text-[#0F172A] text-lg leading-tight theme-table-detail-link transition-colors">{{ $plan->name }}</a>
                                         <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">{{ $plan->slug }}</p>
                                     </div>
                                 </div>
@@ -76,7 +76,7 @@
                             {{-- Precio con Alto Contraste --}}
                             <td class="px-8 py-6">
                                 <div class="flex items-baseline gap-1">
-                                    <span class="text-2xl font-black text-[#0F172A]">${{ number_format($plan->price, 0) }}</span>
+                                        <span class="text-xs font-black text-[#0F172A]">${{ number_format($plan->price, 0) }}</span>
                                     <span class="text-[10px] font-black text-slate-400 uppercase tracking-tighter">
                                         {{ $plan->currency }} / {{ $plan->billing_period }}
                                     </span>

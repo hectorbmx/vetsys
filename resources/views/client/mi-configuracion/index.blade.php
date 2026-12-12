@@ -16,19 +16,7 @@
     profileSaving: false,
     letterheadSaving: false,
     documentTemplateOpen: @js(old('document_template_type', session('documentTemplateOpen'))),
-    templateSaving: false,
-    selectedThemePalette: @js($activeThemePalette),
-    savedThemePalette: @js($activeThemePalette),
-    previewThemePalette(palette) {
-        this.selectedThemePalette = palette;
-        document.body.dataset.themePalette = palette;
-    },
-    restoreThemePalette() {
-        this.previewThemePalette('ocean');
-    },
-    cancelThemePreview() {
-        this.previewThemePalette(this.savedThemePalette);
-    }
+    templateSaving: false
 }">
     <div x-show="profileSaving" x-cloak class="fixed inset-0 z-[130] flex items-center justify-center theme-overlay px-4 backdrop-blur-sm">
         <div class="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
@@ -367,18 +355,17 @@
 
     {{-- TAB: APARIENCIA --}}
     <div x-show="currentTab === 'apariencia'" x-transition:enter="transition duration-200" class="space-y-6" x-cloak>
-        <form action="{{ route('client.mi-configuracion.appearance.update') }}" method="POST" enctype="multipart/form-data" class="bg-white border border-slate-200 rounded-[24px] shadow-sm overflow-hidden">
+        <form action="{{ route('client.mi-configuracion.appearance.update') }}" method="POST" enctype="multipart/form-data" data-theme-settings class="bg-white border border-slate-200 rounded-[24px] shadow-sm overflow-hidden">
             @csrf
             @method('PATCH')
-            <input type="hidden" name="theme_palette" :value="selectedThemePalette">
 
             <div class="p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
                     <h3 class="text-sm font-black theme-text-heading uppercase tracking-widest">Apariencia del panel</h3>
-                    <p class="text-[11px] text-slate-400 font-medium mt-0.5">La paleta se aplica a todos los usuarios de esta clinica.</p>
+                    <p class="text-[11px] text-slate-400 font-medium mt-0.5">El modo de apariencia se aplica a todos los usuarios de esta clínica.</p>
                 </div>
-                <span class="inline-flex rounded-xl theme-bg-primary-soft px-3 py-2 text-[10px] font-black uppercase tracking-widest theme-text-primary-strong">
-                    <span x-text="selectedThemePalette"></span>
+                <span data-theme-current-label class="inline-flex rounded-xl theme-bg-primary-soft px-3 py-2 text-[10px] font-black uppercase tracking-widest theme-text-primary-strong">
+                    {{ $themePalettes[$activeThemePalette]['label'] }}
                 </span>
             </div>
 
@@ -422,12 +409,11 @@
                 </div>
             </div>
 
-            <div class="p-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <fieldset class="p-6 grid grid-cols-1 md:grid-cols-2 gap-4" @disabled(!$canManageAppearance)>
+                <legend class="sr-only">Modo de apariencia</legend>
                 @foreach($themePalettes as $key => $palette)
-                    <button type="button"
-                            @click="previewThemePalette(@js($key))"
-                            :class="selectedThemePalette === @js($key) ? 'theme-border-primary ring-4 theme-ring-primary' : 'border-slate-200 hover:border-slate-300'"
-                            class="text-left rounded-2xl border bg-white p-4 transition-all shadow-sm focus:outline-none theme-focus-primary">
+                    <label class="flex cursor-pointer items-center gap-3 text-left rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                        <input type="radio" name="theme_palette" value="{{ $key }}" @checked(old('theme_palette', $activeThemePalette) === $key) class="theme-text-primary theme-focus-ring-primary">
                         <span class="flex items-center gap-3">
                             <span class="flex h-11 w-11 overflow-hidden rounded-xl border border-slate-100">
                                 <span class="h-full w-1/2" style="background-color: {{ $palette['sidebar'] }}"></span>
@@ -438,24 +424,16 @@
                                 <span class="mt-1 block text-[11px] font-semibold text-slate-400">{{ $palette['description'] }}</span>
                             </span>
                         </span>
-                    </button>
+                    </label>
                 @endforeach
-            </div>
+            </fieldset>
 
             <div class="px-6 py-5 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 @if($canManageAppearance)
-                    <p class="text-[11px] font-semibold text-slate-400">Vista previa activa hasta guardar o cancelar.</p>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" @click="cancelThemePreview()" class="rounded-xl bg-white border border-slate-200 px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-500 hover:bg-slate-100 transition-colors">
-                            Cancelar vista previa
-                        </button>
-                        <button type="button" @click="restoreThemePalette()" class="rounded-xl bg-white border border-slate-200 px-4 py-2.5 text-[10px] font-black uppercase tracking-widest theme-text-heading hover:bg-slate-100 transition-colors">
-                            Restaurar predeterminada
-                        </button>
-                        <button type="submit" class="theme-button-primary rounded-xl px-5 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all">
-                            Aplicar paleta
-                        </button>
-                    </div>
+                    <p data-theme-error hidden role="alert" class="text-xs font-semibold text-rose-600"></p>
+                    <button type="submit" class="theme-button-primary rounded-xl px-5 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all">
+                        Guardar apariencia
+                    </button>
                 @else
                     <p class="text-[11px] font-semibold text-slate-400">Solo un administrador o responsable del tenant puede cambiar la apariencia.</p>
                 @endif
@@ -508,7 +486,7 @@
                 </form>
 
                 @if($documentSettings?->letterhead_path && $canManageDocuments)
-                    <form action="{{ route('client.mi-configuracion.documents.letterhead.destroy', $documentSettings) }}" method="POST" class="border-t border-slate-100 px-6 py-4 text-right" onsubmit="return confirm('Eliminar el membrete actual?')">
+                    <form action="{{ route('client.mi-configuracion.documents.letterhead.destroy', $documentSettings) }}" method="POST" class="border-t border-slate-100 px-6 py-4 text-right" data-confirm="¿Eliminar el membrete actual?" data-confirm-danger>
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="text-[9px] font-black uppercase tracking-widest text-rose-600 hover:underline">Eliminar membrete</button>
@@ -662,7 +640,7 @@
 
                         <div class="flex flex-col bg-slate-50/70 p-6">
                             <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Vista previa con datos de ejemplo</p>
-                            <div class="mt-4 min-h-[330px] flex-1 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                            <div class="client-paper mt-4 min-h-[330px] flex-1 rounded-xl border border-slate-200 bg-white p-6 shadow-sm" data-theme-palette="ocean">
                                 <div data-template-header-preview class="relative mb-5 flex h-[113px] items-center overflow-hidden px-5" style="background-color: {{ $templateHeaderColor }}">
                                     @if($documentSettings?->letterhead_path)
                                         <img src="{{ route('client.mi-configuracion.documents.letterhead', $documentSettings) }}" alt="Membrete de {{ $tenant->name }}" class="relative z-10 max-h-[94px] max-w-[70%] object-contain object-left">
@@ -690,7 +668,7 @@
                     </form>
 
                     @if($documentTemplate['customized'])
-                        <form action="{{ route('client.mi-configuracion.document-templates.restore', $documentTemplate['type']) }}" method="POST" class="border-t border-slate-100 px-6 py-4 text-right" onsubmit="return confirm('Restaurar el texto predeterminado de este documento?')">
+                        <form action="{{ route('client.mi-configuracion.document-templates.restore', $documentTemplate['type']) }}" method="POST" class="border-t border-slate-100 px-6 py-4 text-right" data-confirm="¿Restaurar el texto predeterminado de este documento?" data-confirm-title="Restaurar documento" data-confirm-label="Restaurar">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="text-[9px] font-black uppercase tracking-widest text-rose-600 hover:underline">Restaurar predeterminada</button>
@@ -727,13 +705,13 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse($animalTypes as $type)
-                            <tr class="hover:bg-slate-50/50 transition-colors">
+                            <tr class="theme-table-row transition-colors">
                                 <td class="px-6 py-4">
                                     <div class="flex items-center gap-3">
                                         <div class="w-8 h-8 rounded-lg theme-bg-primary-soft theme-text-primary flex items-center justify-center font-black text-xs">
                                             🐾
                                         </div>
-                                        <span class="text-xs font-bold theme-text-heading">{{ $type->name }}</span>
+                                        <a href="{{ route('client.mi-configuracion.fields.index', $type->id) }}" class="text-xs font-bold theme-text-heading theme-table-detail-link transition-colors">{{ $type->name }}</a>
                                     </div>
                                 </td>
                                 <td class="px-6 py-4 text-xs font-mono text-slate-400">{{ $type->slug }}</td>
@@ -742,13 +720,7 @@
                                     <form action="{{ route('client.mi-configuracion.toggle', $type->id) }}" method="POST">
                                         @csrf
                                         @method('PATCH')
-                                        <button type="submit" 
-                                            class="relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none theme-focus-primary {{ $type->is_active ? 'theme-bg-primary' : 'bg-slate-200' }}">
-                                            <span class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out {{ $type->is_active ? 'translate-x-4' : 'translate-x-0' }}"></span>
-                                        </button>
-                                        <span class="ml-2 text-[9px] font-black uppercase tracking-widest {{ $type->is_active ? 'text-emerald-700' : 'text-slate-400' }}">
-                                            {{ $type->is_active ? 'Activo' : 'Inactivo' }}
-                                        </span>
+                                        @include('client.partials.table-status-switch', ['isActive' => $type->is_active, 'statusName' => 'Estado de ' . $type->name])
                                     </form>
                                 </td>
                                 <td class="px-6 py-4 text-right">
@@ -1017,7 +989,7 @@
                     </form>
 
                     @if($professionalProfile?->signature_path)
-                        <form action="{{ route('client.mi-configuracion.veterinarian-profiles.signature.destroy', $professionalProfile) }}" method="POST" class="border-t border-slate-100 px-6 py-4 text-right" onsubmit="return confirm('Eliminar la firma de este veterinario?')">
+                        <form action="{{ route('client.mi-configuracion.veterinarian-profiles.signature.destroy', $professionalProfile) }}" method="POST" class="border-t border-slate-100 px-6 py-4 text-right" data-confirm="¿Eliminar la firma de este veterinario?" data-confirm-danger>
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="text-[9px] font-black uppercase tracking-widest text-rose-600 hover:underline">Eliminar firma actual</button>
@@ -1073,7 +1045,7 @@
                                             {{ strtoupper(substr($portalCustomer->full_name ?: ($portalUser?->name ?? 'C'), 0, 1)) }}
                                         </div>
                                         <div>
-                                            <p class="text-xs font-black theme-text-heading">{{ $portalCustomer->full_name ?: $portalUser?->name }}</p>
+                                            <a href="{{ route('client.customers.show', $portalCustomer) }}" class="block text-xs font-black theme-text-heading theme-table-detail-link transition-colors">{{ $portalCustomer->full_name ?: $portalUser?->name }}</a>
                                             <p class="text-[11px] font-semibold text-slate-400">{{ $portalCustomer->email ?: $portalUser?->email }}</p>
                                             @if($portalCustomer->phone ?: $portalUser?->phone)
                                                 <p class="mt-0.5 text-[10px] font-semibold text-slate-400">{{ $portalCustomer->phone ?: $portalUser?->phone }}</p>

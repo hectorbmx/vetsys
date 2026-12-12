@@ -4,10 +4,11 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\TenantNotification;
+use Illuminate\Http\Request;
 
 class NotificationController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $tenantId = auth()->user()->tenant_id;
 
@@ -15,6 +16,11 @@ class NotificationController extends Controller
             ->where('tenant_id', $tenantId)
             ->latest()
             ->paginate(20);
+
+        if ($request->header('X-Row-Removal-Fragment') === '1') {
+            return response()->view('client.notifications.removal-fragment', compact('notifications'))
+                ->header('Cache-Control', 'private, no-store');
+        }
 
         return view('client.notifications.index', compact('notifications'));
     }
@@ -37,12 +43,18 @@ class NotificationController extends Controller
         return back()->with('success', 'Notificacion marcada como leida.');
     }
 
-    public function destroy(TenantNotification $notification)
+    public function destroy(Request $request, TenantNotification $notification)
     {
         abort_unless($notification->tenant_id === auth()->user()->tenant_id, 404);
 
         $notification->delete();
 
-        return back()->with('success', 'Notificacion eliminada.');
+        $message = 'Notificación eliminada.';
+
+        if ($request->expectsJson()) {
+            return response()->json(['deleted' => true, 'message' => $message]);
+        }
+
+        return back()->with('success', $message);
     }
 }

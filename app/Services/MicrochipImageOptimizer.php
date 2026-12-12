@@ -33,11 +33,11 @@ class MicrochipImageOptimizer
             imagecopyresampled($target, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, $width, $height);
 
             ob_start();
-            $encoded = imagewebp($target, null, 86);
+            $encoded = imagewebp($target, null, IMG_WEBP_LOSSLESS);
             $contents = ob_get_clean();
             imagedestroy($target);
 
-            if (! $encoded || $contents === false) {
+            if (! $encoded || ! is_string($contents) || $contents === '') {
                 throw new RuntimeException('No fue posible optimizar la foto del microchip.');
             }
 

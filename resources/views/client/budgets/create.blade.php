@@ -190,7 +190,7 @@
                                                 </td>
                                                 <td class="px-4 py-3 text-right text-xs font-black theme-text-heading" x-text="'$' + itemSubtotal(item).toFixed(2)"></td>
                                                 <td class="px-4 py-3 text-center">
-                                                    <button type="button" @click="removeService(animal, itemIndex)" class="font-black text-slate-400 hover:text-rose-600">x</button>
+                                                    <button type="button" data-remove-draft-row aria-label="Retirar servicio" @click="removeService(animal, item, $event.currentTarget)" class="font-black text-slate-400 hover:text-rose-600">x</button>
                                                 </td>
                                             </tr>
                                         </template>
@@ -351,8 +351,11 @@ function budgetBuilder() {
             this.activeAnimalId = null;
         },
 
-        removeService(animal, index) {
-            animal.items.splice(index, 1);
+        removeService(animal, item, button) {
+            window.removeDraftRow(button, () => {
+                const index = animal.items.indexOf(item);
+                if (index !== -1) animal.items.splice(index, 1);
+            });
         },
 
         itemSubtotal(item) {
@@ -372,21 +375,26 @@ function budgetBuilder() {
         },
 
         handleSubmit(event) {
+            if (event.currentTarget.dataset.removingDraftRow) {
+                event.preventDefault();
+                return;
+            }
+
             if (!this.selectedCustomer) {
                 event.preventDefault();
-                alert('Selecciona un cliente antes de guardar.');
+                window.appDialogs.alert('Selecciona un cliente antes de guardar.');
                 return;
             }
 
             if (this.selectedAnimals.length === 0) {
                 event.preventDefault();
-                alert('Selecciona al menos un caballo.');
+                window.appDialogs.alert('Selecciona al menos un caballo.');
                 return;
             }
 
             if (this.itemsCount() === 0) {
                 event.preventDefault();
-                alert('Agrega al menos un servicio al presupuesto.');
+                window.appDialogs.alert('Agrega al menos un servicio al presupuesto.');
             }
         },
     };

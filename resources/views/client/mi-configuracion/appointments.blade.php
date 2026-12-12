@@ -196,7 +196,7 @@
                             <p class="mt-1 text-[11px] font-semibold text-slate-500">{{ substr($schedule->starts_at, 0, 5) }} - {{ substr($schedule->ends_at, 0, 5) }}</p>
                         </div>
                         @if($canManageAgenda)
-                            <form action="{{ route('client.mi-configuracion.agenda.schedules.destroy', $schedule) }}" method="POST" onsubmit="return confirm('Eliminar este bloque semanal?')">
+                            <form action="{{ route('client.mi-configuracion.agenda.schedules.destroy', $schedule) }}" method="POST" data-confirm="¿Eliminar este bloque semanal?" data-confirm-danger>
                                 @csrf
                                 @method('DELETE')
                                 <button class="text-[10px] font-black uppercase tracking-widest text-red-600">Eliminar</button>
@@ -241,7 +241,7 @@
                             <p class="mt-1 text-[11px] font-semibold text-slate-500">{{ $block->reason ?: 'Sin motivo' }}</p>
                         </div>
                         @if($canManageAgenda)
-                            <form action="{{ route('client.mi-configuracion.agenda.blocks.destroy', $block) }}" method="POST" onsubmit="return confirm('Eliminar esta ausencia?')">
+                            <form action="{{ route('client.mi-configuracion.agenda.blocks.destroy', $block) }}" method="POST" data-confirm="¿Eliminar esta ausencia?" data-confirm-danger>
                                 @csrf
                                 @method('DELETE')
                                 <button class="text-[10px] font-black uppercase tracking-widest text-red-600">Eliminar</button>

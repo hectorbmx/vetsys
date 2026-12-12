@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Support\LiveTableSearch;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Note;
@@ -36,6 +37,7 @@ class CustomerController extends Controller
     $usesMonthlyCutoffBilling = auth()->user()->tenant?->usesMonthlyCutoffBilling() ?? false;
 
     $customers = Customer::query()
+        ->select('customers.*')
         ->where('tenant_id', $tenantId)
         ->with('portalAccesses')
         ->withCount('animals')
@@ -52,8 +54,7 @@ class CustomerController extends Controller
                 ->where('payments.tenant_id', $tenantId)
                 ->selectRaw('COALESCE(SUM(payments.amount), 0)');
 
-            $query->select('customers.*')
-                ->selectSub($chargesTotal, 'billing_charges_total')
+            $query->selectSub($chargesTotal, 'billing_charges_total')
                 ->selectSub($paymentsTotal, 'billing_payments_total')
                 ->selectRaw(
                     '(' . $chargesTotal->toSql() . ') - (' . $paymentsTotal->toSql() . ') as general_debt',
@@ -66,7 +67,7 @@ class CustomerController extends Controller
                 ->where('notes.status', 'PENDIENTE')
                 ->selectRaw('COALESCE(SUM(CASE WHEN notes.total > COALESCE((SELECT SUM(np.amount_applied) FROM note_payments np WHERE np.note_id = notes.id), 0) THEN notes.total - COALESCE((SELECT SUM(np.amount_applied) FROM note_payments np WHERE np.note_id = notes.id), 0) ELSE 0 END), 0)');
 
-            $query->select('customers.*')->selectSub($pendingNotes, 'general_debt');
+            $query->selectSub($pendingNotes, 'general_debt');
         })
         ->when($request->filled('q'), function ($query) use ($request) {
             $search = $request->q;
@@ -86,7 +87,7 @@ class CustomerController extends Controller
         ->paginate($perPage)
         ->withQueryString();
 
-    return view('client.customers.index', compact('customers', 'perPage', 'usesMonthlyCutoffBilling'));
+    return LiveTableSearch::respond($request, view('client.customers.index', compact('customers', 'perPage', 'usesMonthlyCutoffBilling')));
 }
 
     public function toggleStatus(Customer $customer)

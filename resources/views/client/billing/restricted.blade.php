@@ -49,7 +49,7 @@
 
             <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
                 <a href="{{ route('client.profile.index') }}"
-                   class="inline-flex items-center justify-center rounded-2xl bg-slate-950 px-5 py-3 text-[11px] font-black uppercase tracking-widest text-white transition hover:bg-slate-800">
+                   class="inline-flex items-center justify-center rounded-2xl bg-slate-950 px-5 py-3 text-[11px] font-black uppercase tracking-widest text-white transition theme-button-outline">
                     Ir a facturacion
                 </a>
                 <form method="POST" action="{{ route('logout') }}">

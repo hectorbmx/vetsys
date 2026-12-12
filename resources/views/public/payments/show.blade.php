@@ -7,7 +7,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-50 text-[#0F172A]">
-    <main class="max-w-3xl mx-auto px-4 py-8 sm:py-12">
+    <main class="app-tables max-w-3xl mx-auto px-4 py-8 sm:py-12">
         <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
             <div class="px-6 py-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>

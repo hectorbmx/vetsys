@@ -108,7 +108,7 @@
                                         </td>
                                         <td class="px-4 py-3 text-right text-xs font-black theme-text-heading" x-text="'$' + rowSubtotal(row).toFixed(2)"></td>
                                         <td class="px-4 py-3 text-center">
-                                            <button type="button" @click="removeItem(index)" class="text-slate-400 hover:text-rose-600 font-bold transition-colors">x</button>
+                                            <button type="button" data-remove-draft-row aria-label="Retirar concepto" @click="removeItem(row, $event.currentTarget)" class="text-slate-400 hover:text-rose-600 font-bold transition-colors">x</button>
                                         </td>
                                     </tr>
                                 </template>
@@ -226,9 +226,14 @@ function clubServicesPOS() {
             this.calculateTotals();
         },
 
-        removeItem(index) {
-            this.basket.splice(index, 1);
-            this.calculateTotals();
+        removeItem(row, button) {
+            window.removeDraftRow(button, () => {
+                const index = this.basket.indexOf(row);
+                if (index === -1) return;
+
+                this.basket.splice(index, 1);
+                this.calculateTotals();
+            });
         },
 
         calculateTotals() {
@@ -288,6 +293,11 @@ function clubServicesPOS() {
         },
 
         handleSubmit(event) {
+            if (event.currentTarget.dataset.removingDraftRow) {
+                event.preventDefault();
+                return;
+            }
+
             this.basket = this.basket.map(row => ({
                 ...row,
                 quantity: this.normalizeQuantity(row.quantity),
@@ -308,13 +318,18 @@ function clubServicesPOS() {
             this.isSubmitting = true;
         },
 
-        confirmClose(event) {
+        async confirmClose(event) {
             if (this.isSubmitting || this.basket.length === 0) {
                 return;
             }
 
-            if (!confirm('Estas seguro que quieres cerrar la nota del club? Los cambios no guardados se perderan.')) {
-                event.preventDefault();
+            const returnUrl = event.currentTarget.href;
+            event.preventDefault();
+            if (await window.appDialogs.confirm('Se perderán los cambios sin guardar de la nota del club.', {
+                title: '¿Cerrar la nota del club?',
+                confirmLabel: 'Salir de la nota',
+            })) {
+                window.location.assign(returnUrl);
             }
         }
     }

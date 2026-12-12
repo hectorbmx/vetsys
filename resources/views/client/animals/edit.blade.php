@@ -2,9 +2,10 @@
 
 @section('title', 'Expediente del Caballo')
 @section('contextual-tour', 'patient-record')
+@section('compact-content-top', 'true')
 
 @section('content')
-<div class="space-y-6"
+<div class="space-y-3"
      @keydown.escape.window="if (mediaCarouselOpen) closeMediaCarousel()"
      @keydown.arrow-right.window="nextMediaImage()"
      @keydown.arrow-left.window="previousMediaImage()"
@@ -75,7 +76,7 @@
         const file = event.target.files[0] ?? null;
 
         if (file && file.size > this.maxVideoUploadBytes) {
-            alert('El video pesa mas de 100 MB. Sube un archivo mas ligero para evitar errores de carga.');
+            window.appDialogs.alert('El video pesa más de 100 MB. Sube un archivo más ligero para evitar errores de carga.');
             event.target.value = '';
         }
     },
@@ -83,13 +84,13 @@
         const file = event.target.elements.video.files[0] ?? null;
 
         if (!file) {
-            alert('Selecciona un video antes de guardar.');
+            window.appDialogs.alert('Selecciona un video antes de guardar.');
             event.preventDefault();
             return;
         }
 
         if (file.size > this.maxVideoUploadBytes) {
-            alert('El video pesa mas de 100 MB. Sube un archivo mas ligero para evitar errores de carga.');
+            window.appDialogs.alert('El video pesa más de 100 MB. Sube un archivo más ligero para evitar errores de carga.');
             event.preventDefault();
             return;
         }
@@ -204,33 +205,19 @@
         @endif
     </div>
 
-    <div data-tour="patient-record-header" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div class="flex items-center gap-4">
-            <div class="w-14 h-14 rounded-2xl theme-bg-primary-soft theme-text-primary flex items-center justify-center font-black text-xl">
-                {{ substr($animal->name, 0, 1) }}
-            </div>
-            <div>
-                <h1 class="text-3xl font-black theme-text-heading tracking-tighter">{{ $animal->name }}</h1>
-                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">
-                    {{ $animal->animalType->name ?? 'Sin especie' }} · {{ $animal->customer->full_name ?? 'Sin propietario' }}
-                </p>
-            </div>
-        </div>
-
-        <a href="{{ $animal->customer ? route('client.customers.show', ['customer' => $animal->customer, 'tab' => 'mascotas']) : route('client.animals.index') }}" class="inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl font-bold text-xs tracking-wide transition-all">
-            <span class="text-base leading-none">&larr;</span>
-            <span>Volver a Caballo</span>
-        </a>
-    </div>
+    <h1 data-tour="patient-record-header" class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span class="text-2xl font-black theme-text-heading tracking-tighter">{{ $animal->name }}</span>
+        <span class="text-xs font-bold text-slate-500">{{ $animal->customer->full_name ?? 'Sin propietario' }}</span>
+    </h1>
 
     <div class="bg-white border border-slate-200 rounded-[24px] shadow-sm overflow-hidden">
         <div class="border-b border-slate-100 px-6 py-4">
-            <nav class="flex flex-wrap gap-2 md:flex-nowrap">
+            <nav class="flex flex-wrap gap-2">
                 <button data-tour="patient-tab-details" type="button" @click="tab = 'datos'" :class="tab === 'datos' ? 'theme-button-primary shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-white hover:text-slate-700 hover:border-slate-300'" class="rounded-xl border px-3 py-2.5 text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap">
                     Datos del Caballo
                 </button>
                 <button data-tour="patient-tab-history" type="button" @click="tab = 'historial'" :class="tab === 'historial' ? 'theme-button-primary shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-white hover:text-slate-700 hover:border-slate-300'" class="rounded-xl border px-3 py-2.5 text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap">
-                    Historial de Servicios
+                    Historial
                 </button>
                 <button data-tour="patient-tab-vaccination" type="button" @click="tab = 'vacunacion'" :class="tab === 'vacunacion' ? 'theme-button-primary shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-white hover:text-slate-700 hover:border-slate-300'" class="rounded-xl border px-3 py-2.5 text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap">
                     Cartas de Vacunacion
@@ -253,6 +240,10 @@
                 <button data-tour="patient-tab-telemedicine" type="button" @click="tab = 'telemedicina'" :class="tab === 'telemedicina' ? 'theme-button-primary shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-white hover:text-slate-700 hover:border-slate-300'" class="rounded-xl border px-3 py-2.5 text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap">
                     Telemedicina
                 </button>
+                <a href="{{ $animal->customer ? route('client.customers.show', ['customer' => $animal->customer, 'tab' => 'mascotas']) : route('client.animals.index') }}" class="inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl font-bold text-xs tracking-wide transition-all whitespace-nowrap">
+                    <span class="text-base leading-none">&larr;</span>
+                    <span>Volver a caballo</span>
+                </a>
             </nav>
         </div>
 
@@ -359,14 +350,11 @@
                                     </span>
                                     <span class="text-[10px] font-black uppercase tracking-widest theme-text-heading">Ver foto</span>
                                 </button>
-                                <button type="submit" form="delete-microchip-image-form" onclick="return confirm('¿Eliminar la foto del microchip?')" class="inline-flex items-center justify-center rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-red-600 hover:bg-red-100">
+                                <button type="submit" form="delete-microchip-image-form" data-confirm="¿Eliminar la foto del microchip?" data-confirm-danger class="inline-flex items-center justify-center rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-red-600 hover:bg-red-100">
                                     Eliminar
                                 </button>
                             @else
-                                <label class="inline-flex cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-slate-600 hover:bg-slate-100 whitespace-nowrap">
-                                    <span>Subir foto</span>
-                                    <input type="file" name="microchip_image" accept="image/jpeg,image/png,image/webp" class="sr-only" onchange="this.previousElementSibling.textContent = this.files[0]?.name || 'Subir foto'">
-                                </label>
+                                @include('client.animals.partials.microchip-crop')
                             @endif
                         </div>
                         @error('microchip_image')
@@ -401,7 +389,7 @@
 
                 <div class="flex justify-end gap-3 pt-2">
                     <a href="{{ route('client.animals.index') }}" class="px-5 py-3 rounded-xl bg-slate-100 text-slate-500 font-black text-[10px] uppercase tracking-[0.2em] hover:bg-slate-200">Cancelar</a>
-                    <button type="submit" :disabled="loading" class="theme-surface-dark px-6 py-3 rounded-xl text-white font-black text-[10px] uppercase tracking-[0.2em] hover:bg-slate-800 disabled:opacity-50">
+                    <button type="submit" :disabled="loading" class="theme-surface-dark px-6 py-3 rounded-xl text-white font-black text-[10px] uppercase tracking-[0.2em] disabled:opacity-50 theme-button-outline">
                         Guardar Cambios
                     </button>
                 </div>
@@ -473,63 +461,9 @@
                     </form>
                 </div>
             </div>
-            <div class="overflow-hidden border border-slate-100 rounded-2xl">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="theme-surface-dark text-[10px] text-white uppercase tracking-widest">
-                            <th class="px-6 py-4 font-black">Fecha</th>
-                            {{-- <th class="px-6 py-4 font-black">Nota</th> --}}
-                            <th class="px-6 py-4 font-black">Servicio / Producto</th>
-                            <th class="px-6 py-4 font-black text-right">Cant.</th>
-                            <th class="px-6 py-4 font-black text-right">Subtotal</th>
-                            <th class="px-6 py-4 font-black text-right">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @forelse($serviceHistory as $detail)
-                            @php
-                                $note = $detail->note;
-                                $tenant = auth()->user()->tenant;
-                                $publicUrl = route('public.ventas.ticket', $note->public_token);
-                                $whatsappMessage = "Hola " . $note->customer->name . ", adjunto el ticket de su visita en " . $tenant->name . ": " . $publicUrl;
-                                $whatsappUrl = "https://wa.me/" . preg_replace('/[^0-9]/', '', $note->customer->phone) . "?text=" . urlencode($whatsappMessage);
-                            @endphp
-                            <tr class="hover:bg-slate-50/60 transition-colors">
-                                <td class="px-4 py-3 text-xs font-bold theme-text-heading">{{ optional($detail->note?->date_at)->format('d/m/Y') ?? '--' }}</td>
-                                {{-- <td class="px-4 py-3 text-xs font-bold text-slate-500">{{ $detail->note->folio ?? 'Sin folio' }}</td> --}}
-                                <td class="px-4 py-3 text-xs font-bold theme-text-heading">{{ $detail->catalogItem->name ?? 'Concepto eliminado' }}</td>
-                                <td class="px-4 py-3 text-xs font-bold text-right text-slate-500">{{ $detail->quantity }}</td>
-                                <td class="px-4 py-3 text-xs font-black text-right theme-text-heading">${{ number_format($detail->subtotal, 2) }}</td>
-                                <td class="px-4 py-3 text-right">
-                                    <div class="flex items-center justify-end gap-2">
-                                        {{-- <a href="{{ route('client.ventas.show', $detail->note) }}" class="p-2 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors" title="Ver Detalles">
-                                            Ver
-                                        </a> --}}
-                                        {{-- @if($note->customer->phone)
-                                            <a href="{{ $whatsappUrl }}" target="_blank" class="p-2 rounded-lg bg-emerald-100 text-emerald-600 hover:bg-emerald-200 transition-colors" title="Enviar por WhatsApp">
-                                                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-                                            </a>
-                                        @endif --}}
-                                        @if($usesMonthlyCutoffBilling)
-                                            <form action="{{ route('client.animals.service-details.destroy', [$animal, $detail]) }}" method="POST" onsubmit="return confirm('Eliminar este servicio del historial del paciente? Esta accion recalculara el total de la nota interna.')" class="inline-flex">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors" title="Eliminar servicio">&times;</button>
-                                            </form>
-                                        @endif
-                                    </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="px-4 py-10 text-center text-xs font-bold text-slate-400">Este paciente todavia no tiene servicios registrados.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <div class="mt-4">
-                {{ $serviceHistory->appends(['tab' => 'historial'])->links() }}
+            <div data-row-delete-list>
+                <p data-row-delete-status hidden tabindex="-1" role="status" class="mb-3 text-sm font-semibold theme-text-heading"></p>
+                @include('client.animals.partials.service-history-table')
             </div>
         </div>
 
@@ -563,7 +497,7 @@
                                     $vaccinationPublicUrl = route('public.vaccination-letters.share', $letter->public_token);
                                     $vaccinationWhatsappText = $vaccinationPublicUrl . ' Carta de vacunacion de ' . $animal->name;
                                 @endphp
-                                <tr class="hover:bg-slate-50/70 transition-colors" x-data="{ copied: false }">
+                                <tr class="theme-table-row transition-colors" x-data="{ copied: false }">
                                     <td class="px-4 py-3 text-center">
                                         <a href="{{ route('client.vaccination-letters.show', $letter) }}" target="_blank" rel="noopener" class="mx-auto flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200 transition-all hover:ring-slate-300" title="Ver imagen">
                                             <img src="{{ route('client.vaccination-letters.show', $letter) }}" alt="Carta de vacunacion {{ $loop->iteration }}" class="h-full w-full object-cover">
@@ -601,7 +535,7 @@
                                                     <path d="M6 14h12v8H6z"/>
                                                 </svg>
                                             </a>
-                                            <form action="{{ route('client.vaccination-letters.destroy', $letter) }}" method="POST" onsubmit="return confirm('Eliminar esta carta de vacunacion?');">
+                                            <form action="{{ route('client.vaccination-letters.destroy', $letter) }}" method="POST" data-confirm="¿Eliminar esta carta de vacunación?" data-confirm-danger>
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit"
@@ -634,11 +568,11 @@
             </div>
 
             <div x-show="vaccinationFormOpen" x-cloak x-transition.opacity class="fixed inset-0 z-[110] flex items-center justify-center theme-overlay px-4 py-6 backdrop-blur-sm" @keydown.escape.window="if (!vaccinationSaving) vaccinationFormOpen = false">
-                <div @click.outside="if (!vaccinationSaving) vaccinationFormOpen = false" class="w-full max-w-lg rounded-2xl bg-white shadow-2xl">
-                    <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                <div @click.outside="if (!vaccinationSaving) vaccinationFormOpen = false" class="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl">
+                    <div class="flex items-center justify-between rounded-t-2xl theme-bg-primary px-5 py-4 text-[#0f172a]">
                         <div>
-                            <p class="text-sm font-black theme-text-heading">Nueva carta</p>
-                            <p class="text-[11px] text-slate-400 font-semibold mt-1">Agrega fecha, vacuna e imagen del documento.</p>
+                            <p class="text-sm font-black">Nueva carta</p>
+                            <p class="mt-1 text-[11px] font-semibold">Agrega fecha, vacuna e imagen del documento.</p>
                         </div>
                         <button type="button" @click="vaccinationFormOpen = false" :disabled="vaccinationSaving" class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-black text-slate-500 hover:bg-slate-200 disabled:opacity-50">
                             x
@@ -664,10 +598,24 @@
                             @enderror
                         </div>
 
-                        <div class="space-y-2">
-                            <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Imagen *</label>
-                            <input type="file" name="image" accept="image/png,image/jpeg,image/webp" required class="block w-full text-xs font-bold text-slate-500 file:mr-3 file:rounded-xl file:border-0 theme-file-input file:px-4 file:py-2.5 file:text-xs file:font-black file:uppercase file:tracking-widest file:text-white">
+                        <div class="space-y-2" x-data="microchipCrop(5, 'carta')">
+                            <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest" for="vaccination-letter-image">Imagen *</label>
+                            <input type="file" id="vaccination-letter-image" name="image" x-ref="upload" @change="showPreview($event.target.files[0])" accept="image/png,image/jpeg,image/webp" required class="block w-full text-xs font-bold text-slate-500 file:mr-3 file:rounded-xl file:border-0 theme-file-input file:px-4 file:py-2.5 file:text-xs file:font-black file:uppercase file:tracking-widest file:text-white">
                             <p class="text-[10px] text-slate-400 font-semibold">Formatos: JPG, PNG o WEBP. Maximo 5 MB.</p>
+                            <template x-if="preview">
+                                <div class="space-y-2">
+                                    <img :src="preview" x-on:error="clearPreview()" alt="Vista previa de la carta seleccionada"
+                                         class="mx-auto max-h-48 max-w-full rounded-xl border border-slate-200 object-contain">
+                                    <button type="button" @click="open($refs.upload.files[0])"
+                                            class="theme-button-primary rounded-xl px-3 py-2 text-xs font-bold">
+                                        Recortar imagen
+                                    </button>
+                                </div>
+                            </template>
+                            @include('client.animals.partials.image-crop-dialog', [
+                                'cropTitleId' => 'vaccination-crop-title',
+                                'cropTitle' => 'Recortar imagen de la carta',
+                            ])
                             @error('image')
                                 <p class="text-[11px] font-semibold text-rose-500">{{ $message }}</p>
                             @enderror
@@ -783,7 +731,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
-                                <tr class="hover:bg-slate-50/70 transition-colors">
+                                <tr class="theme-table-row transition-colors">
                                     <td class="px-4 py-3 text-center">
                                         <a href="{{ route('client.animals.microchip-letter', $animal) }}" target="_blank" rel="noopener" class="mx-auto flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200 transition-all hover:ring-slate-300" title="Ver carta">
                                             <span class="text-lg font-black theme-text-primary">ID</span>
@@ -847,7 +795,7 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse($animal->videos as $video)
-                                <tr class="hover:bg-slate-50/70 transition-colors">
+                                <tr class="theme-table-row transition-colors">
                                     <td class="px-4 py-3 text-center">
                                         <button type="button"
                                                 title="Reproducir video"
@@ -876,7 +824,7 @@
                                         </p>
                                     </td>
                                     <td class="px-4 py-3 text-right">
-                                        <form action="{{ route('client.animal-videos.destroy', $video) }}" method="POST" onsubmit="return confirm('Eliminar este video del expediente?');">
+                                        <form action="{{ route('client.animal-videos.destroy', $video) }}" method="POST" data-confirm="¿Eliminar este video del expediente?" data-confirm-danger>
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-600 text-[10px] font-black uppercase tracking-widest hover:bg-rose-100">
@@ -1053,7 +1001,7 @@
                                 <button type="button" @click="radiologyImageFormOpen = true" class="rounded-xl theme-button-primary px-4 py-2.5 text-[10px] font-black uppercase tracking-[0.2em]">
                                     Agregar RX
                                 </button>
-                                <form action="{{ route('client.radiology-studies.destroy', $study) }}" method="POST" onsubmit="return confirm('Eliminar esta carpeta y todas sus RX?');">
+                                <form action="{{ route('client.radiology-studies.destroy', $study) }}" method="POST" data-confirm="¿Eliminar esta carpeta y todas sus RX?" data-confirm-danger>
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="rounded-xl bg-rose-50 px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-rose-600 hover:bg-rose-100">Eliminar</button>
@@ -1089,7 +1037,7 @@
                                             @if($image->notes)
                                                 <p class="line-clamp-2 text-[11px] font-semibold text-slate-500">{{ $image->notes }}</p>
                                             @endif
-                                            <form action="{{ route('client.radiology-images.destroy', $image) }}" method="POST" onsubmit="return confirm('Eliminar esta RX?');">
+                                            <form action="{{ route('client.radiology-images.destroy', $image) }}" method="POST" data-confirm="¿Eliminar esta RX?" data-confirm-danger>
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="rounded-lg bg-rose-50 px-2.5 py-2 text-[9px] font-black uppercase tracking-widest text-rose-600 hover:bg-rose-100">Eliminar RX</button>
@@ -1240,7 +1188,7 @@
                                 <button type="button" @click="ultrasoundImageFormOpen = true" class="rounded-xl theme-button-primary px-4 py-2.5 text-[10px] font-black uppercase tracking-[0.2em]">
                                     Agregar Ultrasonido
                                 </button>
-                                <form action="{{ route('client.radiology-studies.destroy', $study) }}" method="POST" onsubmit="return confirm('Eliminar esta carpeta y todas sus imagenes de ultrasonido?');">
+                                <form action="{{ route('client.radiology-studies.destroy', $study) }}" method="POST" data-confirm="¿Eliminar esta carpeta y todas sus imagenes de ultrasonido?" data-confirm-danger>
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="rounded-xl bg-rose-50 px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-rose-600 hover:bg-rose-100">Eliminar</button>
@@ -1276,7 +1224,7 @@
                                             @if($image->notes)
                                                 <p class="line-clamp-2 text-[11px] font-semibold text-slate-500">{{ $image->notes }}</p>
                                             @endif
-                                            <form action="{{ route('client.radiology-images.destroy', $image) }}" method="POST" onsubmit="return confirm('Eliminar esta imagen de ultrasonido?');">
+                                            <form action="{{ route('client.radiology-images.destroy', $image) }}" method="POST" data-confirm="¿Eliminar esta imagen de ultrasonido?" data-confirm-danger>
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="rounded-lg bg-rose-50 px-2.5 py-2 text-[9px] font-black uppercase tracking-widest text-rose-600 hover:bg-rose-100">Eliminar imagen</button>
@@ -1397,7 +1345,7 @@
                             <div x-data="{ copied: false }" class="flex shrink-0 flex-wrap gap-2">
                                 @if($report->isDraft())
                                     <a href="{{ route('client.animal-reports.edit', $report) }}" class="rounded-xl bg-slate-100 px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-600 hover:bg-slate-200">Editar</a>
-                                    <form action="{{ route('client.animal-reports.destroy', $report) }}" method="POST" onsubmit="return confirm('Eliminar este borrador?')">
+                                    <form action="{{ route('client.animal-reports.destroy', $report) }}" method="POST" data-confirm="¿Eliminar este borrador?" data-confirm-danger>
                                         @csrf @method('DELETE')
                                         <button class="rounded-xl bg-rose-50 px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-rose-600 hover:bg-rose-100">Eliminar</button>
                                     </form>
@@ -1425,10 +1373,10 @@
 
             <div x-show="reportFormOpen" x-cloak x-transition.opacity class="fixed inset-0 z-[115] flex items-start justify-center overflow-y-auto theme-overlay px-4 py-6 backdrop-blur-sm">
                 <div @click.outside="reportFormOpen = false" class="w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl">
-                    <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+                    <div class="flex items-center justify-between theme-bg-primary px-6 py-4 text-[#0f172a]">
                         <div>
-                            <p class="text-sm font-black theme-text-heading">Nuevo reporte clinico</p>
-                            <p class="mt-1 text-[11px] font-semibold text-slate-400">{{ $animal->name }} &middot; {{ $animal->customer?->full_name }}</p>
+                            <p class="text-sm font-black">Nuevo reporte clinico</p>
+                            <p class="mt-1 text-[11px] font-semibold">{{ $animal->name }} &middot; {{ $animal->customer?->full_name }}</p>
                         </div>
                         <button type="button" @click="reportFormOpen = false" class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-black text-slate-500 hover:bg-slate-200">x</button>
                     </div>
@@ -1515,7 +1463,7 @@
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 @forelse($animal->shares->sortByDesc('created_at') as $share)
-                                    <tr>
+                                    <tr class="theme-table-row transition-colors">
                                         <td class="px-4 py-3 text-xs font-bold theme-text-heading">
                                             #{{ $share->shared_with_tenant_id }} {{ $share->sharedWithTenant?->name ? '- ' . $share->sharedWithTenant->name : '' }}
                                         </td>
