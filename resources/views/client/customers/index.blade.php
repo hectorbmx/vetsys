@@ -359,9 +359,9 @@
 
     {{-- MODAL NUEVO CUSTOMER --}}
     <div x-show="customerModal" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;" x-data="{ loading: false }">
-        <div class="flex items-center justify-center min-h-screen px-4 text-center sm:p-0">
+        <div class="flex items-center justify-center min-h-screen p-4 text-center">
             <div class="fixed inset-0 transition-opacity theme-overlay backdrop-blur-sm" @click="if(!loading) customerModal = false"></div>
-            <div class="inline-block overflow-hidden text-left align-middle transition-all transform bg-white rounded-[24px] shadow-2xl sm:my-8 sm:max-w-2xl sm:w-full border border-slate-100 relative" x-show="customerModal" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95 translate-y-4" x-transition:enter-end="opacity-100 scale-100 translate-y-0">
+            <div class="inline-block overflow-hidden text-left align-middle transition-all transform bg-white rounded-2xl shadow-2xl w-full max-w-lg border border-slate-100 relative" x-show="customerModal" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95 translate-y-4" x-transition:enter-end="opacity-100 scale-100 translate-y-0">
                 
                 {{-- SPINNER DE CARGA --}}
                 <div x-show="loading" class="absolute inset-0 bg-white/80 backdrop-blur-md z-50 flex flex-col items-center justify-center gap-4" style="display: none;">
@@ -371,47 +371,47 @@
 
                 <form action="{{ route('client.customers.store') }}" method="POST" @submit="loading = true">
                     @csrf
-                    <div class="px-8 py-6 border-b theme-border-primary flex justify-between items-center theme-bg-primary text-white">
-                        <h3 class="text-lg font-black text-white tracking-tighter">Registrar Nuevo Cliente</h3>
+                    <div class="flex items-center justify-between bg-slate-700 px-6 py-4 text-white">
+                        <h3 class="text-sm font-black">Nuevo cliente</h3>
                         <button type="button" @click="customerModal = false" :disabled="loading" class="text-white/80 hover:text-white transition-colors">✕</button>
                     </div>
-                    <div class="p-8 space-y-5">
+                    <div class="px-6 py-5 space-y-4">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div class="space-y-2">
+                            <div class="space-y-1">
                                 <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Nombre *</label>
-                                <input type="text" name="name" required class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading theme-input focus:ring-4 theme-ring-primary transition-all outline-none">
+                                <input type="text" name="name" required class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold theme-text-heading theme-input focus:ring-4 theme-ring-primary transition-all outline-none">
                             </div>
-                            <div class="space-y-2">
+                            <div class="space-y-1">
                                 <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Apellidos *</label>
-                                <input type="text" name="last_name" required class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading theme-input focus:ring-4 theme-ring-primary transition-all outline-none">
+                                <input type="text" name="last_name" required class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold theme-text-heading theme-input focus:ring-4 theme-ring-primary transition-all outline-none">
                             </div>
                         </div>
-                        <div class="space-y-2">
+                        <div class="space-y-1">
                             <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Correo Electrónico *</label>
-                            <input type="email" name="email" required class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading theme-input focus:ring-4 theme-ring-primary transition-all outline-none">
+                            <input type="email" name="email" required class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold theme-text-heading theme-input focus:ring-4 theme-ring-primary transition-all outline-none">
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div class="space-y-2">
+                            <div class="space-y-1">
                                 <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Teléfono Principal *</label>
-                                <input type="text" name="phone" required class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading theme-input focus:ring-4 theme-ring-primary transition-all outline-none">
+                                <input type="text" name="phone" required class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold theme-text-heading theme-input focus:ring-4 theme-ring-primary transition-all outline-none">
                             </div>
-                            <div class="space-y-2">
+                            <div class="space-y-1">
                                 <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Teléfono Secundario</label>
-                                <input type="text" name="secondary_phone" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading theme-input focus:ring-4 theme-ring-primary transition-all outline-none">
+                                <input type="text" name="secondary_phone" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold theme-text-heading theme-input focus:ring-4 theme-ring-primary transition-all outline-none">
                             </div>
                         </div>
-                        <div class="space-y-2">
+                        <div class="space-y-1">
                             <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Dirección Residencial</label>
-                            <input type="text" name="address" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading theme-input focus:ring-4 theme-ring-primary transition-all outline-none">
+                            <input type="text" name="address" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold theme-text-heading theme-input focus:ring-4 theme-ring-primary transition-all outline-none">
                         </div>
-                        <div class="space-y-2">
+                        <div class="space-y-1">
                             <label class="block text-[10px] font-black theme-text-heading uppercase tracking-widest">Notas / Observaciones</label>
-                            <textarea name="notes" rows="3" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold theme-text-heading theme-input focus:ring-4 theme-ring-primary transition-all outline-none resize-none"></textarea>
+                            <textarea name="notes" rows="2" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold theme-text-heading theme-input focus:ring-4 theme-ring-primary transition-all outline-none resize-none"></textarea>
                         </div>
                     </div>
-                    <div class="px-8 py-6 bg-slate-50 flex items-center justify-end gap-3 border-t border-slate-100">
+                    <div class="flex items-center justify-end gap-3 px-6 pb-5">
                         <button type="button" @click="customerModal = false" :disabled="loading" class="text-xs font-black uppercase tracking-widest text-slate-400 hover:text-slate-600">Cancelar</button>
-                        <button type="submit" :disabled="loading" class="theme-surface-dark px-6 py-3.5 rounded-xl text-white font-black text-[10px] uppercase tracking-[0.2em] shadow-lg theme-button-outline">Guardar Registro</button>
+                        <button type="submit" :disabled="loading" class="theme-button-primary rounded-xl px-4 py-2 text-xs font-black disabled:opacity-60">Guardar cliente</button>
                     </div>
                 </form>
             </div>

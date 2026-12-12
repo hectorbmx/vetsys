@@ -208,11 +208,11 @@
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-slate-50/70 border-b border-slate-100">
-                            <th class="px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Folio</th>
-                            <th class="px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Cliente</th>
-                            <th class="px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest">Estado</th>
-                            <th class="px-6 py-3 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Total</th>
+                        <tr class="border-b border-slate-100 theme-surface-dark">
+                            <th class="px-6 py-3 text-[10px] font-black text-white uppercase tracking-widest">Folio</th>
+                            <th class="px-6 py-3 text-[10px] font-black text-white uppercase tracking-widest">Cliente</th>
+                            <th class="px-6 py-3 text-[10px] font-black text-white uppercase tracking-widest">Estado</th>
+                            <th class="px-6 py-3 text-[10px] font-black text-white uppercase tracking-widest text-right">Total</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -332,7 +332,7 @@
                             <p class="text-[8px] font-black uppercase tracking-wider text-slate-400">servicios</p>
                         </div>
 
-                        <div class="flex h-56 w-full items-end justify-center gap-2 rounded-xl border-b border-slate-200 bg-gradient-to-t from-slate-50 to-white px-2 pt-3">
+                        <div class="flex h-56 w-full items-end justify-center gap-2 px-2 pt-3">
                             <div class="w-5 rounded-t-md theme-bg-primary transition-all"
                                  style="height: {{ $month['service_value'] > 0 ? max($month['service_value_percent'], 3) : 0 }}%"
                                  title="{{ $month['label'] }}: valor ejecutado ${{ number_format($month['service_value'], 2) }}"></div>
