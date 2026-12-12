@@ -20,12 +20,22 @@
         }
 
         .login-background {
-            background-color: #c5cbc4;
+            isolation: isolate;
+            background-color: #c8c8c8;
+        }
+
+        .login-background::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
             background-image: linear-gradient(90deg, rgba(233, 237, 232, .25), rgba(233, 237, 232, .08)),
                 url("{{ asset('login-equine-clinic.png') }}");
             background-position: right center;
             background-size: cover;
             background-repeat: no-repeat;
+            filter: grayscale(100%);
         }
 
         .login-horse {
