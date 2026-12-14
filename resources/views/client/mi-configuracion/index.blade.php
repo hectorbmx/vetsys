@@ -271,7 +271,7 @@
 
             <div class="border-b border-slate-100 bg-slate-50/50 p-6">
                 <h3 class="text-sm font-black uppercase tracking-widest theme-text-heading">Modulos visibles en el menu</h3>
-                <p class="mt-1 text-[11px] font-medium text-slate-400">Oculta secciones del menu lateral para simplificar la operacion diaria. Esto no cambia permisos de acceso por URL directa.</p>
+                <p class="mt-1 text-[11px] font-medium text-slate-400">Oculta secciones del menu lateral para simplificar la operacion diaria. El Planificador también bloquea el acceso directo cuando está desactivado.</p>
             </div>
 
             <div class="grid grid-cols-1 gap-4 p-6 md:grid-cols-2 xl:grid-cols-3">
@@ -291,6 +291,20 @@
                         </span>
                     </label>
                 @endforeach
+                @php
+                    $plannerEnabled = (bool) auth()->user()->tenant?->visit_planner_enabled;
+                @endphp
+                <label class="flex cursor-pointer gap-4 rounded-2xl border bg-white p-4 shadow-sm transition-all hover:border-slate-300 {{ $plannerEnabled ? 'theme-border-primary ring-4 theme-ring-primary' : 'border-slate-200' }}">
+                    @if($canManageTeam)
+                        <input type="hidden" name="visit_planner_enabled" value="0">
+                    @endif
+                    <input type="checkbox" name="visit_planner_enabled" value="1" @checked($plannerEnabled)
+                           @disabled(!$canManageTeam) class="mt-1 rounded border-slate-300 theme-text-primary focus:ring-0">
+                    <span>
+                        <span class="block text-xs font-black uppercase tracking-widest theme-text-heading">Planificador</span>
+                        <span class="mt-1 block text-[11px] font-semibold text-slate-400">Visitas del equipo veterinario.</span>
+                    </span>
+                </label>
             </div>
 
             <div class="flex flex-col gap-3 border-t border-slate-100 bg-slate-50/50 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">

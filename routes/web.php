@@ -32,6 +32,8 @@ use App\Http\Controllers\Client\StatementController;
 use App\Http\Controllers\Client\StripeConnectController;
 use App\Http\Controllers\Client\TelemedicineController;
 use App\Http\Controllers\Client\VaccinationLetterController;
+use App\Http\Controllers\Client\VisitGoogleCalendarController;
+use App\Http\Controllers\Client\VisitPlannerController;
 use App\Http\Controllers\PublicCustomerPaymentController;
 use App\Http\Controllers\PublicNotePaymentController;
 use App\Http\Controllers\StripeWebhookController;
@@ -274,6 +276,22 @@ Route::middleware(['auth', 'access.web', 'tenant.plan', 'check.tenant.subscripti
         | MI CONFIGURACION
         |--------------------------------------------------------------------------
         |*/
+        Route::prefix('planificador')->name('visit-planner.')
+            ->middleware('can:view-visit-planner')
+            ->controller(VisitPlannerController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/nueva', 'create')->name('create');
+                Route::get('/clientes/{customer}/caballos', 'customerAnimals')->whereNumber('customer')->name('customer-animals');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{visit}/editar', 'edit')->whereNumber('visit')->name('edit');
+                Route::patch('/{visit}', 'update')->whereNumber('visit')->name('update');
+                Route::patch('/{visit}/cancelar', 'cancel')->whereNumber('visit')->name('cancel');
+                Route::patch('/{visit}/orden', 'reorder')->whereNumber('visit')->name('reorder');
+                Route::get('/{visit}/tareas', 'tasks')->whereNumber('visit')->name('tasks');
+                Route::post('/{visit}/tareas', 'storeTask')->whereNumber('visit')->name('tasks.store');
+                Route::patch('/{visit}/tareas/{task}', 'updateTask')->whereNumber(['visit', 'task'])->name('tasks.update');
+                Route::post('/{visit}/tareas/reprogramar', 'rescheduleTasks')->whereNumber('visit')->name('tasks.reschedule');
+            });
         Route::get('mi-configuracion', [ClientConfiguracionController::class, 'index'])->name('mi-configuracion.index');
         Route::patch('mi-configuracion/agenda', [AppointmentConfigurationController::class, 'updateSettings'])->name('mi-configuracion.agenda.update');
         Route::post('mi-configuracion/agenda/horarios', [AppointmentConfigurationController::class, 'storeSchedule'])->name('mi-configuracion.agenda.schedules.store');
@@ -302,6 +320,14 @@ Route::middleware(['auth', 'access.web', 'tenant.plan', 'check.tenant.subscripti
         Route::patch('mi-configuracion/apariencia/modo', [ClientConfiguracionController::class, 'switchThemePalette'])->name('mi-configuracion.appearance.switch');
         Route::patch('mi-configuracion/pantalla-inicio', [ClientConfiguracionController::class, 'updateHomeRoute'])->name('mi-configuracion.home-route.update');
         Route::patch('mi-configuracion/modo-cobranza', [ClientConfiguracionController::class, 'updateBillingMode'])->name('mi-configuracion.billing-mode.update');
+        Route::prefix('planificador/google')->name('visit-planner.google.')
+            ->middleware('can:view-visit-planner')
+            ->controller(VisitGoogleCalendarController::class)->group(function () {
+                Route::post('/conectar', 'connect')->name('connect');
+                Route::get('/callback', 'callback')->name('callback');
+                Route::post('/sincronizar', 'sync')->name('sync');
+                Route::delete('/conexion', 'disconnect')->name('disconnect');
+            });
         Route::patch('mi-configuracion/modulos-menu', [ClientConfiguracionController::class, 'updateMenuModules'])->name('mi-configuracion.menu-modules.update');
         Route::patch('mi-configuracion/kpis', [ClientConfiguracionController::class, 'updateKpiVisibility'])->name('mi-configuracion.kpis.update');
         Route::patch('mi-configuracion/{animalType}/toggle', [ClientConfiguracionController::class, 'toggleStatus'])->name('mi-configuracion.toggle');

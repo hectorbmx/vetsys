@@ -20,3 +20,4 @@ GEMINI.md
 graphify-out/
 /tests/Feature/QuickCatalogServiceTest.php
 /tests/Feature/CustomerPaymentNotesModeTest.php
+client_secret*.json

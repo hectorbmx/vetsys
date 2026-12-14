@@ -201,9 +201,15 @@ public function updateMenuModules(Request $request)
     abort_unless($tenant && $this->isTenantAdmin($user), 403);
 
     $data = $request->validate([
+        'visit_planner_enabled' => ['sometimes', 'required', 'boolean'],
         'visible_menu_modules' => ['nullable', 'array'],
         'visible_menu_modules.*' => ['string', Rule::in(TenantMenuModules::keys())],
     ]);
+
+    if (array_key_exists('visit_planner_enabled', $data)) {
+        abort_unless($user->is_active && ! $user->hasRole('customer'), 403);
+        $tenant->visit_planner_enabled = $data['visit_planner_enabled'];
+    }
 
     $tenant->update([
         'visible_menu_modules' => TenantMenuModules::normalize($data['visible_menu_modules'] ?? []),

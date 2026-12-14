@@ -37,6 +37,12 @@ return [
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
     ],
 
+    'visit_google_calendar' => [
+        'client_id' => env('VISIT_GOOGLE_CLIENT_ID'),
+        'client_secret' => env('VISIT_GOOGLE_CLIENT_SECRET'),
+        'redirect_uri' => env('VISIT_GOOGLE_REDIRECT_URI'),
+    ],
+
     'ffmpeg' => [
         'path' => env('FFMPEG_PATH', 'ffmpeg'),
     ],

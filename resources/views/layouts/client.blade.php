@@ -117,6 +117,15 @@
                         ]]);
                     }
 
+                    if (auth()->user()->can('view-visit-planner')) {
+                        array_splice($links, -1, 0, [[
+                            'route' => 'client.visit-planner.index',
+                            'active' => 'client.visit-planner.*',
+                            'icon' => '&#128197;',
+                            'label' => 'Planificador',
+                        ]]);
+                    }
+
                     $links = array_values(array_filter($links, function ($link) use ($visibleMenuModules) {
                         return ! isset($link['module']) || in_array($link['module'], $visibleMenuModules, true);
                     }));

@@ -18,6 +18,7 @@ class Kernel extends ConsoleKernel
             ->dailyAt('09:00')
             ->timezone('America/Mexico_City')
             ->withoutOverlapping();
+        $schedule->command('visit-planner:sync-google')->everyFiveMinutes()->withoutOverlapping();
         $schedule->job(new ExpireAppointmentProposals)
             ->everyFiveMinutes()
             ->withoutOverlapping();

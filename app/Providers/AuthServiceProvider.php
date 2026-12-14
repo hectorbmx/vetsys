@@ -45,6 +45,14 @@ class AuthServiceProvider extends ServiceProvider
             return $tenant && app(TenantAppointmentAccessService::class)->allows($tenant, $user);
         });
 
+        Gate::define('view-visit-planner', function (User $user): bool {
+            $tenant = $user->tenant;
+
+            return (bool) ($tenant?->visit_planner_enabled
+                && ! $user->hasRole('customer')
+                && app(TenantAppointmentAccessService::class)->allows($tenant, $user));
+        });
+
         Gate::define('operate-appointments', function (User $user) {
             $tenant = $user->tenant;
 

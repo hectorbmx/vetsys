@@ -49,6 +49,7 @@ class Tenant extends Model
         'onboarding_banner_dismissed_at' => 'datetime',
         'is_active' => 'boolean',
         'visible_menu_modules' => 'array',
+        'visit_planner_enabled' => 'boolean',
         'kpi_visibility' => 'array',
     ];
 
