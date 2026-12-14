@@ -1,11 +1,11 @@
 @extends('layouts.app-store')
 
-@section('title', 'Politica de privacidad')
-@section('description', 'Politica de privacidad de VetSys.')
+@section('title', 'Política de privacidad')
+@section('description', 'Política de privacidad de VetSys.')
 
 @section('content')
     <p class="eyebrow">Privacidad</p>
-    <h1>Tu informacion no esta en venta.</h1>
+    <h1>Política de privacidad de VetSys</h1>
 
     <p>
         VetSys respeta la privacidad de sus usuarios. No vendemos, alquilamos
@@ -35,6 +35,28 @@
         proteger la seguridad de los usuarios y de la plataforma.
     </p>
 
+    <h2>Google Calendar</h2>
+    <p>
+        Con tu autorización, VetSys crea un calendario llamado Visitas VetSys y
+        crea, actualiza o elimina allí los eventos de tu Planificador. Los eventos
+        incluyen un título genérico, la fecha, la hora si está definida y un enlace
+        al Planificador. Los nombres de clientes y caballos, las tareas y las notas
+        de la visita permanecen en VetSys.
+    </p>
+    <p>
+        Para mantener la conexión, VetSys guarda el identificador del calendario
+        y un token de renovación cifrado, asociado a tu cuenta de VetSys.
+        Este permiso se usa para gestionar el calendario de la integración.
+        Al desconectar Google Calendar desde VetSys, se elimina el token guardado
+        y se detiene la sincronización. El calendario y los eventos ya publicados
+        pueden administrarse desde tu cuenta de Google.
+    </p>
+    <p>
+        VetSys utiliza la información recibida de las APIs de Google Workspace conforme
+        a la <a href="https://developers.google.com/workspace/workspace-api-user-data-developer-policy">política de datos de usuario de Google Workspace</a>,
+        incluidos sus requisitos de uso limitado.
+    </p>
+
     <h2>Conservacion y solicitudes</h2>
     <p>
         Conservamos la informacion mientras sea necesaria para proporcionar el
@@ -45,6 +67,6 @@
     <div class="contact">
         <p><strong>Contacto de privacidad</strong></p>
         <p><a href="mailto:soporte@hdoc.vet">soporte@hdoc.vet</a></p>
-        <p>Ultima actualizacion: 15 de junio de 2026.</p>
+        <p>Última actualización: 13 de diciembre de 2026.</p>
     </div>
 @endsection

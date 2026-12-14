@@ -64,7 +64,9 @@ Route::post('/activar-cuenta', [ActivationController::class, 'store'])->name('ac
 Route::view('/soporte', 'public.app-store.support')->name('public.support');
 Route::view('/marketing', 'public.app-store.marketing')->name('public.marketing');
 Route::view('/derechos-de-autor', 'public.app-store.copyright')->name('public.copyright');
-Route::view('/politica-de-privacidad', 'public.app-store.privacy')->name('public.privacy');
+Route::view('/privacy', 'public.app-store.privacy')->name('public.privacy');
+Route::redirect('/politica-de-privacidad', '/privacy');
+Route::view('/terms', 'public.app-store.terms')->name('public.terms');
 
 $redirectAuthenticatedUser = function () {
     $user = auth()->user();

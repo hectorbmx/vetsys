@@ -264,7 +264,8 @@
 
             {{-- ── FOOTER NAV ── --}}
             <nav class="login-footer-nav mt-8 flex items-center gap-3 text-sm text-slate-500">
-                <a href="#" class="hover:text-slate-800 transition-colors">Privacidad</a>
+                <a href="{{ route('public.privacy') }}" class="hover:text-slate-800 transition-colors">Privacidad</a>
+                <a href="{{ route('public.terms') }}" class="hover:text-slate-800 transition-colors">Condiciones del Servicio</a>
                 <span class="text-slate-300">•</span>
                 <a href="#" class="hover:text-slate-800 transition-colors">Soporte</a>
                 <span class="text-slate-300">•</span>
@@ -281,8 +282,8 @@
             <footer class="login-footer mt-6 text-center text-xs text-slate-400 space-y-2">
                 <p>© 2024 VetAdmin SaaS. Professional Clinical Care.</p>
                 <div class="flex items-center justify-center gap-4">
-                    <a href="#" class="hover:text-slate-600 transition-colors">Privacy Policy</a>
-                    <a href="#" class="hover:text-slate-600 transition-colors">Terms of Service</a>
+                    <a href="{{ route('public.privacy') }}" class="hover:text-slate-600 transition-colors">Privacy Policy</a>
+                    <a href="{{ route('public.terms') }}" class="hover:text-slate-600 transition-colors">Condiciones del Servicio</a>
                     <a href="#" class="hover:text-slate-600 transition-colors">Support</a>
                 </div>
             </footer>
