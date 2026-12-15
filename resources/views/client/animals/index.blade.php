@@ -4,6 +4,38 @@
 
 @section('contextual-tour', 'animals')
 
+@push('styles')
+    <style>
+        .animal-table-shortcut {
+            display: inline-flex;
+            width: 2.25rem;
+            height: 2.25rem;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            line-height: 1;
+        }
+
+        .animal-table-shortcut span {
+            transition: filter 160ms ease;
+        }
+
+        .animal-table-shortcut:is(:hover, :focus-visible) span {
+            filter: brightness(1.18) drop-shadow(0 0 6px var(--theme-primary, #38b2ac));
+        }
+
+        .animal-table-shortcut:focus-visible {
+            outline: 2px solid var(--theme-focus, #0f766e);
+            outline-offset: 2px;
+            border-radius: 6px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .animal-table-shortcut span { transition: none; }
+        }
+    </style>
+@endpush
+
 @section('content')
 @php
     $showKpiCards = \App\Support\TenantKpiVisibility::isVisible(auth()->user()?->tenant, \App\Support\TenantKpiVisibility::ANIMALS_INDEX);
@@ -164,8 +196,8 @@
                                 <a href="{{ route('client.animals.edit', ['animal' => $animal, 'tab' => 'historial']) }}"
                                    title="Ver historial de servicios"
                                    aria-label="Ver historial de servicios de {{ $animal->name }}"
-                                   class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-base text-slate-500 shadow-sm transition-all hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700">
-                                    &#128203;
+                                   class="animal-table-shortcut">
+                                    <span aria-hidden="true">&#128203;</span>
                                 </a>
                             </td>
 
@@ -173,8 +205,8 @@
                                 <a href="{{ route('client.animals.edit', ['animal' => $animal, 'tab' => 'vacunacion']) }}"
                                    title="Ver cartas de vacunacion"
                                    aria-label="Ver cartas de vacunacion de {{ $animal->name }}"
-                                   class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-base text-slate-500 shadow-sm transition-all hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700">
-                                    &#128137;
+                                   class="animal-table-shortcut">
+                                    <span aria-hidden="true">&#128137;</span>
                                 </a>
                             </td>
 
