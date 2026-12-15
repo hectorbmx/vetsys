@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Api\PlannedVisitResource;
 use App\Models\Animal;
 use App\Models\Customer;
 use App\Models\PlannedVisit;
@@ -51,6 +52,20 @@ class VisitPlannerController extends Controller
             ->get()
             ->groupBy(fn (PlannedVisit $visit) => $visit->visit_date->toDateString());
 
+        if ($request->routeIs('api.v1.visit-planner.*')) {
+            return PlannedVisitResource::collection($visitsByDate->flatten(1))
+                ->additional(['meta' => [
+                    'view' => $view,
+                    'date' => $date->toDateString(),
+                    'today' => $today->toDateString(),
+                    'start' => $start->toDateString(),
+                    'end' => $end->toDateString(),
+                    'previous' => $previous->toDateString(),
+                    'next' => $next->toDateString(),
+                    'timezone' => $today->getTimezone()->getName(),
+                ]]);
+        }
+
         $configured = $calendar->configured();
         $actor = $request->user();
         $connection = $configured ? $calendar->connection($actor) : null;
@@ -78,6 +93,12 @@ class VisitPlannerController extends Controller
         ]));
     }
 
+    public function show(Request $request, int $visit): PlannedVisitResource
+    {
+        return new PlannedVisitResource($this->visits($request)
+            ->with(['customer', 'animals'])->findOrFail($visit));
+    }
+
     public function edit(Request $request, int $visit)
     {
         $visit = $this->visits($request)->findOrFail($visit);
@@ -100,13 +121,20 @@ class VisitPlannerController extends Controller
     {
         $data = $this->validated($request);
 
-        DB::transaction(function () use ($request, $data) {
+        $visit = DB::transaction(function () use ($request, $data) {
             $visit = new PlannedVisit($data);
             $visit->tenant_id = $request->user()->tenant_id;
             $visit->created_by = $request->user()->id;
             $visit->save();
             $visit->animals()->sync($data['animal_ids'] ?? []);
+
+            return $visit;
         });
+
+        if ($request->routeIs('api.v1.visit-planner.*')) {
+            return (new PlannedVisitResource($visit->load(['customer', 'animals'])))
+                ->response()->setStatusCode(201);
+        }
 
         return redirect()->route('client.visit-planner.index', ['fecha' => $data['visit_date']])
             ->with('success', 'Visita registrada.');
@@ -114,7 +142,7 @@ class VisitPlannerController extends Controller
 
     public function update(Request $request, int $visit)
     {
-        $date = DB::transaction(function () use ($request, $visit) {
+        $record = DB::transaction(function () use ($request, $visit) {
             $record = $this->visits($request)->lockForUpdate()->findOrFail($visit);
             abort_if($record->cancelled_at, 404);
             $data = $this->validated($request);
@@ -131,10 +159,14 @@ class VisitPlannerController extends Controller
             $record->save();
             $record->animals()->sync($data['animal_ids'] ?? []);
 
-            return $record->visit_date->toDateString();
+            return $record;
         });
 
-        return redirect()->route('client.visit-planner.index', ['fecha' => $date])
+        if ($request->routeIs('api.v1.visit-planner.*')) {
+            return new PlannedVisitResource($record->load(['customer', 'animals']));
+        }
+
+        return redirect()->route('client.visit-planner.index', ['fecha' => $record->visit_date->toDateString()])
             ->with('success', 'Visita actualizada.');
     }
 
@@ -143,6 +175,10 @@ class VisitPlannerController extends Controller
         $record = $this->visits($request)->findOrFail($visit);
         $this->visits($request)->whereKey($record->id)->whereNull('cancelled_at')
             ->update(['cancelled_at' => now()]);
+
+        if ($request->routeIs('api.v1.visit-planner.*')) {
+            return response()->noContent();
+        }
 
         return redirect()->route('client.visit-planner.index', ['fecha' => $record->visit_date->toDateString()])
             ->with('success', 'Visita cancelada.');
@@ -174,6 +210,10 @@ class VisitPlannerController extends Controller
                 $record->save();
             }
         }, 3);
+
+        if ($request->routeIs('api.v1.visit-planner.*')) {
+            return response()->noContent();
+        }
 
         return redirect()->route('client.visit-planner.index', ['vista' => 'dia', 'fecha' => $date]);
     }

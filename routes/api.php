@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\PaymentMethodController;
 use App\Http\Controllers\Api\V1\PushDeviceController;
 use App\Http\Controllers\Api\V1\SyncController;
 use App\Http\Controllers\Api\V1\TenantAppointmentController;
+use App\Http\Controllers\Client\VisitPlannerController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -107,6 +108,20 @@ Route::prefix('v1')->group(function () {
                     Route::post('/{appointment}/complete', [TenantAppointmentController::class, 'complete'])->name('complete');
                     Route::post('/{appointment}/no-show', [TenantAppointmentController::class, 'noShow'])->name('no-show');
                 });
+            });
+
+        Route::prefix('visit-planner')
+            ->name('api.v1.visit-planner.')
+            ->middleware('can:view-visit-planner')
+            ->controller(VisitPlannerController::class)
+            ->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/customers/{customer}/animals', 'customerAnimals')->whereNumber('customer')->name('customer-animals');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{visit}', 'show')->whereNumber('visit')->name('show');
+                Route::patch('/{visit}', 'update')->whereNumber('visit')->name('update');
+                Route::patch('/{visit}/cancel', 'cancel')->whereNumber('visit')->name('cancel');
+                Route::patch('/{visit}/order', 'reorder')->whereNumber('visit')->name('reorder');
             });
 
         Route::get('/mobile/bootstrap', MobileBootstrapController::class);

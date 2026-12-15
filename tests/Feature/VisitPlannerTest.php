@@ -17,6 +17,56 @@ class VisitPlannerTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_mobile_planner_shares_visits_with_web_and_enforces_tenant_access(): void
+    {
+        $this->withoutMiddleware([
+            EnsureValidWebAccessSession::class,
+            EnsureTenantHasActivePlan::class,
+            CheckTenantSubscription::class,
+            \App\Http\Middleware\EnsureValidMobileAccessSession::class,
+            \App\Http\Middleware\EnsureApiTenantAccess::class,
+        ]);
+
+        Role::findOrCreate('client-admin', 'web');
+        $tenant = Tenant::factory()->create();
+        $other = Tenant::factory()->create();
+        $admin = User::factory()->create(['tenant_id' => $tenant->id, 'is_active' => true])->assignRole('client-admin');
+        $outsider = User::factory()->create(['tenant_id' => $other->id, 'is_active' => true])->assignRole('client-admin');
+        $customer = Customer::create(['tenant_id' => $tenant->id, 'name' => 'Visita desde el móvil']);
+        foreach ([$tenant, $other] as $clinic) {
+            $clinic->visit_planner_enabled = true;
+            $clinic->save();
+        }
+
+        $api = '/api/v1/visit-planner';
+        $this->getJson($api)->assertUnauthorized();
+        \Laravel\Sanctum\Sanctum::actingAs($admin);
+        $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('user.tenant.can_use_visit_planner', true);
+        $this->getJson("$api/customers/{$customer->id}/animals")->assertOk()->assertExactJson([]);
+        $payload = ['customer_id' => $customer->id, 'visit_date' => '2040-05-16'];
+        $first = $this->postJson($api, $payload)->assertCreated()->assertJsonPath('data.visit_time', null)->json('data.id');
+        $second = $this->postJson($api, $payload)->assertCreated()->json('data.id');
+        $this->patchJson("$api/$second/order", ['direction' => 'up'])->assertNoContent();
+        $this->getJson("$api?vista=dia&fecha=2040-05-16")->assertOk()
+            ->assertJsonPath('meta.start', '2040-05-16')->assertJsonPath('data.0.id', $second);
+        $this->patchJson("$api/$first", array_replace($payload, ['visit_date' => '2040-05-17', 'visit_time' => '09:30']))
+            ->assertOk()->assertJsonPath('data.visit_time', '09:30');
+        $this->actingAs($admin, 'web')->get(route('client.visit-planner.index', ['fecha' => '2040-05-17']))
+            ->assertOk()->assertSee('Visita desde el móvil')->assertSee('09:30');
+
+        \Laravel\Sanctum\Sanctum::actingAs($outsider);
+        $this->getJson("$api/$first")->assertNotFound();
+        $this->patchJson("$api/$first/cancel")->assertNotFound();
+        \Laravel\Sanctum\Sanctum::actingAs($admin);
+        $this->patchJson("$api/$first/cancel")->assertNoContent();
+        $this->getJson("$api/$first")->assertOk()->assertJsonMissing(['cancelled_at' => null]);
+
+        $tenant->visit_planner_enabled = false;
+        $tenant->save();
+        $admin->unsetRelation('tenant');
+        $this->getJson($api)->assertForbidden();
+    }
+
     public function test_planner_permissions_and_daily_workflow(): void
     {
         $this->withoutMiddleware([

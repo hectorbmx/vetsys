@@ -120,6 +120,7 @@ class AuthController extends Controller
                 'status' => $tenant->status,
                 'is_active' => $tenant->is_active,
                 'billing_mode' => $tenant->normalizedBillingMode(),
+                'can_use_visit_planner' => $user->can('view-visit-planner'),
                 'plan' => $tenant->plan ? [
                     'id' => $tenant->plan->id,
                     'name' => $tenant->plan->name,
